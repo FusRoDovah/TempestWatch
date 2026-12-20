@@ -35,8 +35,7 @@ export function library(view, kind) {
     const used = filters.filter((name) => state[name]).length + state.favorite;
     const set = (name) => (value) => { state[name] = value; draw(); };
 
-    view.header(words.page, summary(all), h('label', { class: 'find' }, icon('search'), field),
-      button('Add', () => { location.hash = `#/search?kind=${kind}`; }, { symbol: 'add', style: 'primary' }));
+    view.subtitle(summary(all));
     if (!all.length) {
       view.content(empty(words.icon, `No ${words.name.toLowerCase()} in your library yet`, h('div', { class: 'actions' },
         h('a', { class: 'btn primary', href: `#/search?kind=${kind}` }, `Find ${words.name.toLowerCase()}`),
@@ -68,6 +67,9 @@ export function library(view, kind) {
     ].filter(Boolean), 'wide');
   }
 
+  // The header is built only once, because a search field that is replaced loses the focus while typing.
+  view.header(words.page, ' ', h('label', { class: 'find' }, icon('search'), field),
+    button('Add', () => { location.hash = `#/search?kind=${kind}`; }, { symbol: 'add', style: 'primary' }));
   draw();
   return draw;
 }

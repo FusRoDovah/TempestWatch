@@ -78,15 +78,23 @@ function show() {
         subtitle && h('p', { class: 'mono soft' }, subtitle)), h('div', { class: 'actions' }, actions));
       document.title = typeof heading === 'string' ? `${heading} – TempestWatch` : 'TempestWatch';
     },
-    /** Replace the content. The scroll position and the focused control stay. */
+    subtitle: (text) => { const line = mine === turn && header.querySelector('p'); if (line) line.textContent = text; },
+    /** Replace the content. The scroll position, the focused control and what is being typed into it stay. */
     content: (children, style = '') => {
       if (mine !== turn) return;
       const top = main.scrollTop || (places.get(spot) ?? 0);
       const controls = () => [...main.querySelectorAll('a[href], button, input, select, textarea')];
-      const at = controls().indexOf(document.activeElement);
+      const old = document.activeElement;
+      const at = controls().indexOf(old);
       main.replaceChildren(h('div', { class: `content ${style}` }, children));
       main.scrollTop = top;
-      if (at >= 0) controls()[at]?.focus({ preventScroll: true });
+      const next = at >= 0 ? controls()[at] : null;
+      next?.focus({ preventScroll: true });
+      const text = 'input[type="text"], input[type="search"], input:not([type]), textarea';
+      if (next && next !== old && next.matches(text) && old.matches(text) && next.ariaLabel === old.ariaLabel && next.placeholder === old.placeholder) {
+        next.value = old.value;
+        next.setSelectionRange(old.selectionStart, old.selectionEnd);
+      }
     },
     problem: (problem) => view.content(empty('error', problem.message)),
   };

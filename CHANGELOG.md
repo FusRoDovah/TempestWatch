@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+**Fixed**
+
+- The search field of the libraries lost the focus after every letter
+- Text that was being typed could get lost when the library was updated in the background
+
 ## 1.1.0
 
 **Better**
