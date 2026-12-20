@@ -10,6 +10,7 @@ import { videoPanel } from './videos.js';
 export function settings(view) {
   let storage = null;
   let background = null;
+  let looks = null; // the Tempest themes and Watch's own choice
   const videos = videoPanel(view);
 
   const picker = h('input', { type: 'file', accept: '.json,.xml,.gz', onchange: async () => {
@@ -68,8 +69,22 @@ export function settings(view) {
   const pick = (text, key, choices) => h('div', { class: 'row tight' }, h('span', { class: 'grow' }, text), select(choices, store.settings[key], (value) => setting(key, value), { class: 'field slim', 'aria-label': text }));
   const flip = (text, hint, key) => toggle(text, hint, store.settings[key], (on) => setting(key, on));
 
+  /** Which Tempest theme Watch uses. The same themes and settings are shared by every Tempest app. */
+  function tempestPick() {
+    if (!looks) return null;
+    const fixed = looks.mode === 'global';
+    const choices = [['', `Follow the global theme (${looks.globalName})`], ...looks.themes.map((one) => [one.id, one.name])];
+    const control = select(choices, looks.own ?? '', async (value) => {
+      const state = await attempt(() => call('set_tempest_theme', { theme: value || null }));
+      if (state) { looks = state; window.tempestThemeChanged(); }
+      draw();
+    }, { class: 'field slim', 'aria-label': 'Tempest theme for TempestWatch', disabled: fixed });
+    return h('div', { class: 'row tight', title: fixed ? 'TempestHome is set to use one theme for every app' : null },
+      h('span', { class: 'grow' }, 'Tempest theme for Watch'), control);
+  }
+
   async function refresh() {
-    [storage, background] = await Promise.all([attempt(() => call('storage')), attempt(() => call('background'))]);
+    [storage, background, looks] = await Promise.all([attempt(() => call('storage')), attempt(() => call('background')), attempt(() => call('tempest_themes'))]);
     draw();
   }
 
@@ -87,8 +102,9 @@ export function settings(view) {
           await setting('kinds', kinds);
         })))),
       panel('General', null, h('div', { class: 'grid-2' }, pick('Open at the start', 'start_page', pages), pick('Library view', 'view', [['grid', 'Grid'], ['list', 'List']]))),
-      panel('Appearance', null, h('div', { class: 'grid-2' }, pick('Theme', 'theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'Like Windows']]), pick('Size of covers', 'card_size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]),
-        flip('Slimes in the background', null, 'ornaments'), flip('Animations', null, 'motion'))),
+      panel('Appearance', null, h('div', { class: 'grid-2' }, pick('Theme', 'theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'Like Windows'], ['tempest', 'Tempest theme']]), pick('Size of covers', 'card_size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]),
+        now.theme === 'tempest' && tempestPick(),
+        flip(now.theme === 'tempest' ? 'Background art of the theme' : 'Slimes in the background', null, 'ornaments'), flip('Animations', null, 'motion'))),
       panel('Library and Progress', null, h('div', { class: 'grid-2' }, pick('Sort by', 'sort', SORTS), pick('New titles start as', 'add_status', [['planned', 'Planned'], ['current', 'Watching / Reading'], ['completed', 'Completed'], ['paused', 'On Hold']]),
         flip('Complete automatically', 'When the last episode or chapter of a finished title is marked', 'auto_complete'), flip('Fill in dates', 'Started and completed, when they happen', 'auto_dates'))),
       panel('Dashboard', 'Sections and their order are set on the dashboard itself.', h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/dashboard' }, icon('dashboard'), 'Open the dashboard'))),

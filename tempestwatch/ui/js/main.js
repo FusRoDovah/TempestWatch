@@ -14,6 +14,7 @@ import { search } from './pages/search.js';
 import { settings } from './pages/settings.js';
 import { statistics } from './pages/statistics.js';
 import { title } from './pages/title.js';
+import { tempestLook } from './tempest.js';
 
 // A page is a function that gets a tool to show itself and returns what to do when the library changes.
 const PAGES = { dashboard, lists, list, discover, search, statistics, providers, settings, title, preview };
@@ -49,7 +50,9 @@ function appearance() {
   root.theme = wanted === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : wanted;
   root.size = store.settings.card_size;
   root.motion = store.settings.motion ? 'on' : 'off';
-  document.getElementById('ornaments').hidden = !store.settings.ornaments;
+  const tempest = wanted === 'tempest';
+  document.getElementById('ornaments').hidden = !store.settings.ornaments || tempest;
+  tempestLook(tempest, store.settings.ornaments);
 }
 
 /** "#/search?q=a" becomes ["search"] and its values. */

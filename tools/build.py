@@ -52,7 +52,7 @@ def main() -> None:
     PyInstaller.__main__.run([
         str(start), "--name", APP_NAME, "--windowed", "--noconfirm", "--clean", "--paths", str(ROOT),
         "--icon", str(ui / "icon.ico"), "--add-data", f"{ui};tempestwatch/ui", "--collect-submodules", "tempestwatch",
-        "--exclude-module", "tkinter", "--exclude-module", "pytest",
+        "--collect-data", "tempest_themes", "--exclude-module", "tkinter", "--exclude-module", "pytest",
         "--distpath", str(dist), "--workpath", str(build), "--specpath", str(build)])
     folder = dist / APP_NAME
     copy_licenses(folder / "licenses")

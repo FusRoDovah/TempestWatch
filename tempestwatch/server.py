@@ -17,10 +17,12 @@ from typing import Any
 
 from tempestwatch.core.errors import AppError
 
+THEME_FILES = ("web", "fonts", "motifs")  # parts of the tempest-themes package the pages may load
+
 log = logging.getLogger(__name__)
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".woff2": "font/woff2", ".ico": "image/x-icon", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png",
-         ".webp": "image/webp", ".gif": "image/gif"}
+         ".webp": "image/webp", ".gif": "image/gif", ".ttf": "font/ttf"}
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; "
           "img-src 'self' https: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 LARGEST = 150_000_000
@@ -46,7 +48,10 @@ def call(api: Any, name: str, values: Any) -> dict[str, Any]:
 
 class Server:
     def __init__(self, api: Any, pages: Path, covers: Path, port: int = 0, key: str | None = None) -> None:
+        from tempest_themes import data_dir
+
         self.key = key or secrets.token_urlsafe(24)
+        self.themes = data_dir()
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -74,12 +79,19 @@ class Server:
 
             def do_GET(self) -> None:
                 path = self._path()
+                # Font files of the themes have brackets in their names, like Inter[opsz,wght].ttf.
+                path = path and path.replace("%5B", "[").replace("%5D", "]").replace("%2C", ",")
                 parts = path.split("/") if path else []
                 safe = path and all(part and not part.startswith(".") and not set(part) & set('\\:%') for part in parts)
-                root, rest = (covers, parts[1:]) if parts and parts[0] == "covers" else (pages, parts)
+                if parts and parts[0] == "covers":
+                    root, rest = covers, parts[1:]
+                elif len(parts) > 2 and parts[0] == "tt" and parts[1] in THEME_FILES:
+                    root, rest = outer.themes, parts[1:]
+                else:
+                    root, rest = pages, parts
                 file = root.joinpath(*rest) if safe and rest else None
                 if file and file.suffix in TYPES and file.is_file():
-                    self._send(file.read_bytes(), TYPES[file.suffix], keep=root is covers or file.suffix == ".woff2")
+                    self._send(file.read_bytes(), TYPES[file.suffix], keep=root is covers or file.suffix in (".woff2", ".ttf"))
                 else:
                     self._send(b"Not found", "text/plain", 404)
 

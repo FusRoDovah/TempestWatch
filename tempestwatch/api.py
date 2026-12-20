@@ -31,6 +31,7 @@ from tempestwatch.services.metadata import Metadata
 from tempestwatch.services.player import Player
 from tempestwatch.services.settings import Settings
 from tempestwatch.services.stats import Stats
+from tempestwatch.services.themes import Themes
 from tempestwatch.services.videos import Videos
 from tempestwatch.storage.database import Database
 from tempestwatch.sync.account import AniListAccount
@@ -53,7 +54,8 @@ class Api:
                  open_url: Callable[[str], Any] = webbrowser.open,
                  choose: Callable[[str], str | None] | None = None,
                  notify: Callable[[str, str, str | None], bool] | None = None,
-                 on_setting: Callable[[], None] = lambda: None) -> None:
+                 on_setting: Callable[[], None] = lambda: None,
+                 on_theme: Callable[[], None] | None = None, themes_root: Path | None = None) -> None:
         self._folder = folder
         self._db = Database(folder / "library.db")
         self._settings = Settings(self._db)
@@ -68,6 +70,8 @@ class Api:
         self._alerts = Alerts(self._db, self._settings)
         self._notify = notify
         self._on_setting = on_setting
+        self._on_theme = on_theme
+        self._themes = Themes(themes_root)
         self._covers = Covers(self._db, self._library, folder / "covers")
         api = AniListApi()
         self._account = AniListAccount(api, self._secrets)
@@ -102,6 +106,8 @@ class Api:
         if self._notify:
             threading.Thread(target=self._tell_releases, daemon=True, name="alerts").start()
         threading.Thread(target=self._look_for_videos, daemon=True, name="videos").start()
+        if self._on_theme:
+            self._themes.watch(self._on_theme)
         threading.Thread(target=self._listen_to_player, daemon=True, name="player").start()
         if self._settings.get("sync_auto"):
             self._schedule_sync(5)
@@ -199,6 +205,7 @@ class Api:
         self._login.cancel()
         if self._sync_timer:
             self._sync_timer.cancel()
+        self._themes.close()
         self._db.close()
 
     def _run_job(self, name: str, work: Callable[[], Any]) -> dict[str, Any]:
@@ -249,6 +256,17 @@ class Api:
         self._wake.set()
         self._on_setting()
         return result
+
+    # Tempest themes, shared with every Tempest app ----------------------------------------------
+    def theme_current(self) -> dict[str, Any]:
+        return self._themes.current()
+
+    def tempest_themes(self) -> dict[str, Any]:
+        return self._themes.overview()
+
+    def set_tempest_theme(self, theme: str | None) -> dict[str, Any]:
+        """Watch's own theme, or None to follow the global Tempest theme."""
+        return self._themes.choose(theme)
 
     def open_link(self, url: str) -> None:
         parts = urlsplit(url)

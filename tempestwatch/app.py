@@ -64,7 +64,8 @@ def main() -> None:
 
     tray = Tray(lambda: api._settings.get("background"), lambda page: window.load_url(server.url + page))
     try:
-        api = Api(paths.data_dir(), save_file, choose=choose, notify=tray.notify, on_setting=tray.update)
+        api = Api(paths.data_dir(), save_file, choose=choose, notify=tray.notify, on_setting=tray.update,
+                  on_theme=lambda: window and window.evaluate_js("window.tempestThemeChanged && window.tempestThemeChanged()"))
     except AppError as problem:
         _message(str(problem))
         return
