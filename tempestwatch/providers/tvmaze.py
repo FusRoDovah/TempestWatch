@@ -80,5 +80,5 @@ class TVmaze(Provider):
             format=row.get("type"), country=(station.get("country") or {}).get("code"),
             runtime=whole(row.get("averageRuntime") or row.get("runtime")), studio=station.get("name"),
             site_score=whole(((row.get("rating") or {}).get("average") or 0) * 10),
-            cover_url=image.get("original") or image.get("medium"), page_url=row.get("url"),
+            cover_url=(image.get("original") or image.get("medium") or "").replace("http://", "https://") or None, page_url=row.get("url"),
             ids={"imdb": row["externals"]["imdb"]} if (row.get("externals") or {}).get("imdb") else {})

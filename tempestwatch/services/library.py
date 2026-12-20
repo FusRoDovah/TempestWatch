@@ -17,6 +17,8 @@ from tempestwatch.storage.database import Database
 META_COLUMNS = ("description", "year", "start_date", "end_date", "release_status", "format", "country", "units",
                 "volumes", "runtime", "studio", "site_score", "cover_url", "banner_url", "next_season", "next_unit",
                 "next_at", "page_url")
+# More episodes or chapters at once than this is the past being filled in.
+CATCH_UP = 24
 _CARD = """
     SELECT t.id, t.kind, t.name, t.year, t.start_date, t.release_status, t.format, t.units, t.volumes AS total_volumes,
            t.runtime, t.studio, t.site_score, t.cover_url, t.cover_file, t.banner_url, t.next_season, t.next_unit,
@@ -435,6 +437,11 @@ class Library:
                          new, title_id, entry["round"], new)
         self._db.update("entries", "title_id", title_id, {"progress": new})
 
+    @staticmethod
+    def _moment(count: int) -> str | None:
+        """The time for `count` episodes or chapters. A large step is catching up on the past, not activity of today."""
+        return now() if count <= CATCH_UP else None
+
     def _entry(self, title_id: str) -> dict[str, Any]:
         return self._db.row("SELECT * FROM entries WHERE title_id = ?", title_id)
 
@@ -446,7 +453,7 @@ class Library:
             done = {(r["season"], r["first"]) for r in self._db.rows(
                 "SELECT season, first FROM history WHERE title_id = ? AND round = ? AND season > 0", title_id, entry["round"])}
             if new > old:
-                moment = now()
+                moment = self._moment(new - old)
                 for spot in [s for s in self._regular(title_id) if s not in done][:new - old]:
                     self._tick(entry, *spot, moment)
             else:
@@ -456,18 +463,18 @@ class Library:
         else:
             if card["units"] and card["release_status"] == "finished":
                 new = min(new, card["units"])
-            self._count_to(entry, card["kind"], new, now())
+            self._count_to(entry, card["kind"], new, self._moment(new - old))
         if new != old:
             self._touch(title_id, {}, progressed=True)
-            self._after_progress(title_id, new > old)
+            self._after_progress(title_id, new > old, self._moment(new - old) is not None)
 
     def _is_done(self, card: dict[str, Any]) -> bool:
         total = card["listed"] or card["units"]
         return bool(total) and card["progress"] >= total and card["release_status"] in (None, "finished", "canceled")
 
-    def _after_progress(self, title_id: str, forward: bool) -> None:
+    def _after_progress(self, title_id: str, forward: bool, dated: bool = True) -> None:
         card = self.card(title_id)
-        dates = self._settings.get("auto_dates")
+        dates = dated and self._settings.get("auto_dates")
         changes: dict[str, Any] = {}
         if forward and card["status"] in ("planned", "paused", "dropped"):
             changes["status"] = "current"
@@ -539,7 +546,8 @@ class Library:
                     else not watched or not r["air_date"] or r["air_date"] <= today())]
             if card["kind"] != "tv" or not spots:
                 raise AppError("There is no such episode")
-            entry, moment = self._entry(title_id), now()
+            # Nobody knows when a whole season was watched, so it does not appear as activity.
+            entry, moment = self._entry(title_id), now() if number is not None else None
             for spot in spots:
                 if watched:
                     self._tick(entry, season, spot, moment)
@@ -547,7 +555,7 @@ class Library:
                     self._untick(entry, season, spot)
             self._recount(title_id)
             self._touch(title_id, {}, progressed=True)
-            self._after_progress(title_id, watched)
+            self._after_progress(title_id, watched, number is not None)
         self._changed()
         return self.card(title_id)
 

@@ -166,6 +166,7 @@ class Api:
     # Application
 
     def boot(self) -> dict[str, Any]:
+        log.info("Interface loaded")
         return {"version": __version__, "settings": self._settings.all(), "counts": self._library.counts(),
                 "providers": self._metadata.overview(), "account": self._account.user()}
 
@@ -460,7 +461,7 @@ class Api:
         def size(folder: Path) -> int:
             return sum(file.stat().st_size for file in folder.glob("*") if file.is_file())
         copies = sorted(self._db.copies_dir.glob("library-*.db"), reverse=True)
-        return {"file": str(self._db.file), "database": self._db.file.stat().st_size, "covers": size(self._covers.folder),
+        return {"file": str(self._db.file), "database": sum(file.stat().st_size for file in self._folder.glob("library.db*")), "covers": size(self._covers.folder),
                 "cache": self._metadata.cache_size(), "copies": [{"name": c.name, "size": c.stat().st_size} for c in copies],
                 "removed": len(self._library.removed())}
 

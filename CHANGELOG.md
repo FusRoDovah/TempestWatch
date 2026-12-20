@@ -1,0 +1,27 @@
+# Changelog
+
+## 1.0.0
+
+The first version of TempestWatch, a tracker for anime, manga, TV shows and movies. The library is stored on your own
+computer.
+
+**What it does**
+
+- Four libraries with real covers, status, progress, ratings, dates, notes, favorites, filters and sorting
+- Episode checklists for shows, chapter and volume counters for manga, and several viewings for movies
+- Search and Discover with data from Kitsu, TVmaze and TMDB
+- Two-way sync of anime and manga lists with AniList. You see all changes before the first one
+- Import and export of MyAnimeList files, JSON backups and CSV tables
+- Your own collections, statistics, upcoming releases, recommendations and a dashboard that you arrange yourself
+- A dark and a light theme
+
+**How to start**
+
+Download the ZIP file, unpack it and start `TempestWatch.exe`. Nothing has to be installed.
+
+**Good to know**
+
+- Windows may warn about an unknown publisher, because the program is not signed: “More info”, then “Run anyway”.
+- Movies need a free key from TMDB, and the AniList sync needs a free client ID. TempestWatch explains both on the page “Providers”.
+- The AniList sync was tested against a simulated account, and the movie search without a real key. If something does not
+  work there, please report it. A safety copy of the library is made before every sync.

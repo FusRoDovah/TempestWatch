@@ -175,3 +175,12 @@ def test_failed_transaction_leaves_nothing(world):
 def test_words():
     assert fold("Frieren: Beyond Journey’s End") == fold("FRIEREN beyond journeys end")
     assert check_date("2024", "x") == "2024" and check_date("2024-05", "x") == "2024-05" and check_date("", "x") is None
+
+
+def test_catching_up_is_not_activity_of_today(world):
+    title_id, _ = world.library.add(world.anime(units=None, release_status="ongoing"))
+    card = world.library.update(title_id, {"progress": 1100})
+    assert card["progress"] == 1100 and card["status"] == "current" and card["started"] is None
+    world.library.step(title_id, 1)
+    assert [(row["first"], row["last"], bool(row["at"])) for row in world.library.details(title_id)["history"]] == [
+        (1101, 1101, True), (1, 1100, False)]

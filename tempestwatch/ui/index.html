@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TempestWatch</title>
+  <link rel="icon" href="icon.ico">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div id="ornaments" aria-hidden="true">
+    <svg class="circle" viewBox="0 0 420 420" fill="none">
+      <g class="ring" stroke="var(--accent)" stroke-width="1.2" stroke-opacity="0.55">
+        <circle cx="210" cy="210" r="180" stroke-dasharray="10 10"></circle>
+        <circle cx="210" cy="210" r="144" stroke-opacity="0.3"></circle>
+        <polygon points="210,46 352,292 68,292" stroke-opacity="0.25"></polygon>
+      </g>
+      <circle class="orb" cx="110" cy="140" r="5" fill="var(--accent)"></circle>
+      <circle class="orb late" cx="310" cy="130" r="4" fill="var(--violet)"></circle>
+    </svg>
+    <svg class="slime" viewBox="0 0 360 280" fill="none">
+      <g class="bounce">
+        <path d="M52 195C42 135 96 68 180 68C264 68 318 135 308 195C298 242 246 254 180 254C114 254 62 242 52 195Z" fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-width="2" stroke-opacity="0.65"></path>
+        <path d="M74 192C66 144 110 92 180 92C250 92 294 144 286 192C278 228 234 238 180 238C126 238 82 228 74 192Z" fill="var(--accent)" fill-opacity="0.2"></path>
+        <path d="M132 162C140 154 152 154 160 162M200 162C208 154 220 154 228 162" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"></path>
+        <ellipse cx="136" cy="120" rx="22" ry="9" transform="rotate(-18 136 120)" fill="var(--accent)" fill-opacity="0.35"></ellipse>
+      </g>
+      <circle class="orb" cx="76" cy="88" r="5" fill="var(--accent)"></circle>
+    </svg>
+    <svg class="mini" viewBox="0 0 260 200" fill="none">
+      <g class="hop">
+        <path d="M84 144C78 108 108 70 154 70C200 70 230 108 224 144C218 170 190 178 154 178C118 178 90 170 84 144Z" fill="var(--violet)" fill-opacity="0.16" stroke="var(--violet)" stroke-width="2" stroke-opacity="0.6"></path>
+        <path d="M126 124C131 118 139 118 144 124M164 124C169 118 177 118 182 124" stroke="var(--violet)" stroke-width="2.8" stroke-linecap="round"></path>
+      </g>
+      <circle class="orb late" cx="62" cy="96" r="4" fill="var(--accent)"></circle>
+    </svg>
+  </div>
+  <aside>
+    <div>
+      <a class="brand" href="#/dashboard">
+        <span class="logo">
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 21C3 14 9 7 16 7C23 7 29 14 28 21C27 26 22 27 16 27C10 27 5 26 4 21Z" fill="var(--accent)" fill-opacity="0.28"></path>
+            <path d="M11 17C12 16 13.5 16 14.5 17M17.5 17C18.5 16 20 16 21 17"></path>
+          </svg>
+        </span>
+        <span><span class="title">TempestWatch</span><span id="version" class="mono accent"></span></span>
+      </a>
+      <nav id="nav" aria-label="Main"></nav>
+    </div>
+    <div id="state" class="state"></div>
+  </aside>
+  <div id="page">
+    <header id="header"></header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,116 @@
+# TempestWatch
+
+Windows app to track anime, manga, TV shows and movies. Your library is a file on your own computer and also works
+without internet.
+
+## Start
+
+Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestWatch/releases/latest), unpack it and start
+`TempestWatch.exe`. Windows may warn about an unknown publisher, because the program is not signed: “More info”, then “Run anyway”.
+
+From source, with Python 3.12 or newer: start `TempestWatch.bat`.
+
+## What works
+
+- Separate libraries for anime, manga, shows and movies, as a grid or a list, with filters, sorting and search
+- Status, progress, rating, dates, notes, favorites, and rewatching with its own progress
+- Episode checklists by season, chapter and volume counters, and a list of viewings for movies
+- Add titles from a service or by hand, correct any detail, and use your own covers
+- Your own collections across all categories, next to the watchlist, reading list and favorites
+- Discover: what is popular, new and coming up. Recommendations from your own genres and ratings
+- A dashboard with sections that you switch on, off and arrange
+- Statistics. Counted numbers and estimates are marked as such
+- [Sync with AniList](#anilist), and [import and export](#import-and-export)
+
+## Where the data comes from
+
+| Category | Service | What you need |
+|---|---|---|
+| Anime, manga | [Kitsu](https://kitsu.app) | Nothing |
+| Anime, manga | [AniList](https://anilist.co) | A connected account |
+| TV shows | [TVmaze](https://www.tvmaze.com) | Nothing |
+| Movies | [TMDB](https://www.themoviedb.org) | A free key of your own, entered on the page “Providers” |
+
+TV data from TVmaze is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+Without a TMDB key you can still add movies by hand.
+
+## AniList
+
+TempestWatch keeps status, progress, volumes, ratings, repeats and dates of your anime and manga the same on both sides.
+
+1. Open the [developer settings of AniList](https://anilist.co/settings/developer) and create a client. Any name works.
+   The redirect URL is `http://localhost:48127/anilist`.
+2. In TempestWatch, open “Providers”, choose “Connect AniList” and enter the client ID. The secret is not needed.
+3. Allow the access in your browser, then choose “Sync now”. You see every change before anything happens.
+
+After the first sync you can switch on automatic syncing.
+
+- Nothing is ever deleted, neither here nor on AniList. A title that you remove on one side stays on the other.
+- If both sides changed, the newest change wins. You can choose a side instead.
+- Your notes are not sent, because AniList shows them publicly.
+- AniList renews the access only once a year, so you have to connect again then.
+- You can also bring over a public list once by its user name, without connecting.
+
+AniList is free for non-commercial use, but its [terms](https://docs.anilist.co/guide/terms-of-use) do not allow the data to be used
+for trackers that compete with it. This is why TempestWatch contacts AniList only for your own account, or when you import a
+public list, and takes its normal anime and manga data from Kitsu.
+
+## Import and export
+
+On the page “Settings”. You see what a file contains before anything is changed.
+
+- **JSON**: the whole library. Can be restored completely, or only add what is missing. The format is described in
+  [docs/backup-format.md](docs/backup-format.md). Keys, accounts and own cover files are not included.
+- **MyAnimeList**: reads and writes its list files (`.xml`, `.xml.gz`). On MyAnimeList, use its export and import pages.
+  There is no live sync with MyAnimeList yet.
+- **CSV**: for spreadsheets, export only.
+
+## Your files
+
+Everything is in `%LOCALAPPDATA%\TempestWatch`:
+
+| File | Content |
+|---|---|
+| `library.db` | The library, an SQLite database |
+| `covers` | Downloaded covers and your own |
+| `backups` | Safety copies, made daily and before every sync, import and update of the database |
+| `keys.dat` | Keys and accounts, encrypted by Windows for your user account |
+| `tempestwatch.log` | Problems, for bug reports |
+
+TempestWatch has no telemetry. Search words and looked-up titles go to the services above, covers are loaded from them, and list
+entries go to AniList if you connect it. “Settings”, “Privacy” switches all of this off.
+
+## Not there yet
+
+- Live sync with MyAnimeList and other list services
+- Sync between several computers
+- Notifications about new episodes
+- Connections to TempestPlayer, TempestDL, TempestRead and TempestHome
+- Languages other than English
+
+## Development
+
+```
+py -3 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest -q
+node --test "tests/*.mjs"
+.venv\Scripts\python tools\dev.py build\data 48200     (the interface in a normal browser, with its own data)
+.venv\Scripts\python tools\build.py                    (dist\TempestWatch-…-windows-x64.zip)
+```
+
+| Folder | Content |
+|---|---|
+| `tempestwatch/core` | Models, checks, paths |
+| `tempestwatch/storage` | Database and migrations |
+| `tempestwatch/services` | Library, lists, statistics, metadata, covers, import and export |
+| `tempestwatch/providers` | One file for each metadata service. A new one is a subclass of `Provider` |
+| `tempestwatch/sync` | Sync. A new list service is a subclass of `Account` |
+| `tempestwatch/ui` | The interface, plain JavaScript without a build step |
+
+A release is made by a tag: raise `__version__` in `tempestwatch/__init__.py`, describe it in `CHANGELOG.md`, and push a tag such
+as `v1.1.0`.
+
+Interface fonts: Space Grotesk, Space Mono (SIL Open Font License), Ubuntu (Ubuntu Font Licence), Material Symbols (Apache License 2.0).
