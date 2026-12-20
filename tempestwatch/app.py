@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ctypes
 import logging
+import os
 import sys
 from logging.handlers import RotatingFileHandler
 from typing import Any
@@ -11,7 +12,8 @@ from typing import Any
 from tempestwatch import APP_NAME, __version__
 from tempestwatch.core import paths
 from tempestwatch.core.errors import AppError
-from tempestwatch.system import single_instance
+from tempestwatch.system import autostart, single_instance
+from tempestwatch.system.tray import Tray
 
 log = logging.getLogger("tempestwatch")
 
@@ -30,8 +32,10 @@ def _message(text: str) -> None:
 
 
 def main() -> None:
+    hidden = autostart.OPTION in sys.argv[1:]
     if not single_instance.acquire():
-        single_instance.bring_to_front()
+        if not hidden:
+            single_instance.bring_to_front()
         return
     _setup_logging()
     # Windowed programs have no console, but some libraries print anyway.
@@ -58,8 +62,9 @@ def main() -> None:
             chosen = window.create_file_dialog(webview.FileDialog.OPEN, file_types=("Programs (*.exe)",))
         return chosen[0] if chosen else None
 
+    tray = Tray(lambda: api._settings.get("background"), lambda page: window.load_url(server.url + page))
     try:
-        api = Api(paths.data_dir(), save_file, choose=choose)
+        api = Api(paths.data_dir(), save_file, choose=choose, notify=tray.notify, on_setting=tray.update)
     except AppError as problem:
         _message(str(problem))
         return
@@ -71,7 +76,14 @@ def main() -> None:
     server.start()
     api._start()
     window = webview.create_window(APP_NAME, server.url, width=1440, height=960, min_size=(940, 640),
-                                   background_color="#080F11", text_select=True)
+                                   background_color="#080F11", text_select=True, hidden=hidden)
+    window.events.shown += lambda: tray.attach(window.native)
+    single_instance.on_call(tray.show)
+    if not os.environ.get("TEMPESTWATCH_HOME"):  # a copy with other data is only a test
+        try:
+            autostart.repair()
+        except OSError:
+            log.warning("The start with Windows could not be corrected")
     log.info("Started %s", __version__)
     webview.start(icon=str(paths.resource("ui", "icon.ico")), private_mode=True)
     server.close()

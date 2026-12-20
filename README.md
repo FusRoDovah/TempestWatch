@@ -21,6 +21,7 @@ From source, with Python 3.12 or newer: start `TempestWatch.bat`.
 - A dashboard with sections that you switch on, off and arrange
 - Statistics. Counted numbers and estimates are marked as such
 - [Play your own video files](#video-files), for example with TempestPlayer
+- [Notifications](#notifications) when a new episode or chapter is out
 - [Sync with AniList](#anilist), and [import and export](#import-and-export)
 
 ## Where the data comes from
@@ -78,6 +79,17 @@ title and use “More actions”, “Choose video files”. There you can also s
   episode. TempestPlayer can add finished anime episodes to AniList itself, and the AniList sync then brings them here.
 - Folders and player are stored in `videos.json` on this computer and are not part of a backup.
 
+## Notifications
+
+Windows tells you when a new episode or chapter of a title with the status “watching” or “reading” is out. In the settings, under
+“Notifications”, you can add planned titles or switch it off.
+
+- TempestWatch has to be running. “Keep running when closed” keeps it as an icon next to the clock when you close the window, and
+  “Start with Windows” starts it that way. To quit, right-click the icon.
+- The times come from the services. If only the day is known, you are told at 9 in the morning.
+- Releases from the last two days are told later if the computer was off. What you have marked as watched is left out.
+- Windows does not show notifications while “Do not disturb” is on.
+
 ## Import and export
 
 On the page “Settings”. You see what a file contains before anything is changed.
@@ -108,7 +120,6 @@ entries go to AniList if you connect it. “Settings”, “Privacy” switches 
 
 - Live sync with MyAnimeList and other list services
 - Sync between several computers
-- Notifications about new episodes
 - Connections to TempestRead and TempestHome, and progress that comes directly from TempestPlayer
 - Languages other than English
 

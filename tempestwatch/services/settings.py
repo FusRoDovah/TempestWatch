@@ -32,11 +32,13 @@ DEFAULTS: dict[str, Any] = {
     "country": "US",
     "sync_prefer": "newest",
     "sync_auto": False,
+    "notify": "watching",
+    "background": False,
 }
 CHOICES: dict[str, tuple[Any, ...]] = {
     "start_page": PAGES, "theme": ("dark", "light", "system"), "card_size": ("small", "normal", "large"),
     "view": ("grid", "list"), "sort": SORTS, "add_status": STATUSES, "anime_provider": ("kitsu", "anilist"),
-    "refresh": ("daily", "weekly", "never"), "sync_prefer": ("newest", "local", "remote"),
+    "refresh": ("daily", "weekly", "never"), "sync_prefer": ("newest", "local", "remote"), "notify": ("off", "watching", "planned"),
 }
 
 

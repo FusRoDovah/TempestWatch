@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0
+
+**New**
+
+- Windows tells you when a new episode or chapter of something you watch or read is out. A click opens the title. In the
+  settings under “Notifications” you can add planned titles, or switch it off
+- “Keep running when closed”: the window closes, and TempestWatch stays as an icon next to the clock
+- “Start with Windows”: starts without a window
+
+The last two are off until you switch them on. The library is updated at the first start. A safety copy is made before.
+
 ## 1.2.0
 
 **New**

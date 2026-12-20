@@ -118,4 +118,12 @@ STEPS: list[str] = [
         files TEXT NOT NULL, shift INTEGER NOT NULL DEFAULT 0
     );
     """,
+    """
+    -- Releases that the user is told about. "spot" is "3", "2:3" with a season, "start", or "at" and the time.
+    CREATE TABLE alerts (
+        title_id TEXT NOT NULL REFERENCES titles ON DELETE CASCADE,
+        spot TEXT NOT NULL, at TEXT NOT NULL, told_at TEXT,
+        PRIMARY KEY (title_id, spot)
+    );
+    """,
 ]

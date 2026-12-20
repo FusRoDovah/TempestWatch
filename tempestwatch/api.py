@@ -22,6 +22,7 @@ from tempestwatch.providers.kitsu import Kitsu
 from tempestwatch.providers.tmdb import TMDB
 from tempestwatch.providers.tvmaze import TVmaze
 from tempestwatch.services import mal_xml
+from tempestwatch.services.alerts import Alerts
 from tempestwatch.services.backup import Backup
 from tempestwatch.services.covers import Covers
 from tempestwatch.services.library import Library
@@ -34,9 +35,11 @@ from tempestwatch.storage.database import Database
 from tempestwatch.sync.account import AniListAccount
 from tempestwatch.sync.engine import Plan, SyncEngine
 from tempestwatch.sync.login import CLIENT_ID, Login
+from tempestwatch.system import autostart
 from tempestwatch.system.secrets import Secrets
 
 log = logging.getLogger(__name__)
+TELL_EVERY = 30  # seconds between two looks for new releases
 LOOK_EVERY = 600  # seconds between two looks into the video folders
 WAKE_EVERY = 1800  # seconds between two rounds of background work
 AUTO_SYNC_DELAY = 20
@@ -46,7 +49,9 @@ AUTO_SYNC_EVERY = 1800
 class Api:
     def __init__(self, folder: Path, save_file: Callable[[str], str | None] | None = None,
                  open_url: Callable[[str], Any] = webbrowser.open,
-                 choose: Callable[[str], str | None] | None = None) -> None:
+                 choose: Callable[[str], str | None] | None = None,
+                 notify: Callable[[str, str, str | None], bool] | None = None,
+                 on_setting: Callable[[], None] = lambda: None) -> None:
         self._folder = folder
         self._db = Database(folder / "library.db")
         self._settings = Settings(self._db)
@@ -57,6 +62,9 @@ class Api:
         self._backup = Backup(self._db, self._library)
         self._videos = Videos(self._db, self._library, folder / "videos.json")
         self._choose = choose
+        self._alerts = Alerts(self._db, self._settings)
+        self._notify = notify
+        self._on_setting = on_setting
         self._covers = Covers(self._db, self._library, folder / "covers")
         api = AniListApi()
         self._account = AniListAccount(api, self._secrets)
@@ -87,9 +95,22 @@ class Api:
         self._db.daily_snapshot()
         self._metadata.clean_cache()
         threading.Thread(target=self._background, daemon=True, name="background").start()
+        if self._notify:
+            threading.Thread(target=self._tell_releases, daemon=True, name="alerts").start()
         threading.Thread(target=self._look_for_videos, daemon=True, name="videos").start()
         if self._settings.get("sync_auto"):
             self._schedule_sync(5)
+
+    def _tell_releases(self) -> None:
+        while not self._stop.wait(TELL_EVERY):
+            try:
+                notice, spots = self._alerts.due()
+                if not notice or self._notify(notice.head, notice.text, notice.page):
+                    self._alerts.told(spots)
+            except Exception:
+                if self._stop.is_set():
+                    return  # the library was closed in the middle of it
+                log.exception("Looking for releases failed")
 
     def _look_for_videos(self) -> None:
         while not self._stop.is_set():
@@ -200,6 +221,7 @@ class Api:
         if key == "sync_auto" and value:
             self._schedule_sync(1)
         self._wake.set()
+        self._on_setting()
         return result
 
     def open_link(self, url: str) -> None:
@@ -420,6 +442,24 @@ class Api:
             raise AppError("This preview is outdated. Please look again.")
         self._plan = None
         return self._run_job("sync", lambda: self._sync.apply(plan, self._report, self._cancel))
+
+    # Notifications and running in the background
+
+    def background(self) -> dict[str, Any]:
+        return {"autostart": autostart.is_on(), "possible": autostart.possible(), "window": self._notify is not None}
+
+    def set_autostart(self, on: bool) -> dict[str, Any]:
+        if not autostart.possible():
+            raise AppError("Only the finished program can start with Windows, not the source code")
+        try:
+            autostart.switch(bool(on))
+        except OSError:
+            raise AppError("Windows did not allow this change") from None
+        return self.background()
+
+    def test_notice(self) -> None:
+        if not self._notify or not self._notify("TempestWatch", "This is how a new episode looks", None):
+            raise AppError("This works only in the window of TempestWatch")
 
     # Video files on this computer
 

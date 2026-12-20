@@ -8,6 +8,7 @@ import { videoPanel } from './videos.js';
 
 export function settings(view) {
   let storage = null;
+  let background = null;
   const videos = videoPanel(view);
 
   const picker = h('input', { type: 'file', accept: '.json,.xml,.gz', onchange: async () => {
@@ -67,12 +68,12 @@ export function settings(view) {
   const flip = (text, hint, key) => toggle(text, hint, store.settings[key], (on) => setting(key, on));
 
   async function refresh() {
-    storage = await attempt(() => call('storage'));
+    [storage, background] = await Promise.all([attempt(() => call('storage')), attempt(() => call('background'))]);
     draw();
   }
 
   function draw() {
-    if (!storage) return;
+    if (!storage || !background) return;
     const { settings: now } = store;
     view.header('Settings', 'Visible categories, local backups & tracker preferences', button('Export JSON Backup', () => save('json'), { style: 'primary' }));
     const pages = [['dashboard', 'Dashboard'], ...now.kinds.map((kind) => [kind, KINDS[kind].page]), ['lists', 'My Lists'], ['discover', 'Discover'], ['statistics', 'Statistics']];
@@ -92,6 +93,15 @@ export function settings(view) {
       panel('Dashboard', 'Sections and their order are set on the dashboard itself.', h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/dashboard' }, icon('dashboard'), 'Open the dashboard'))),
       panel('Metadata and Sync', 'Services, keys, refresh and AniList are on their own page.', h('div', { class: 'grid-2' }, pick('Country for TV schedules', 'country', [['US', 'United States'], ['GB', 'United Kingdom'], ['DE', 'Germany'], ['FR', 'France'], ['CA', 'Canada'], ['AU', 'Australia'], ['JP', 'Japan'], ['KR', 'South Korea'], ['ES', 'Spain'], ['IT', 'Italy'], ['NL', 'Netherlands'], ['SE', 'Sweden'], ['BR', 'Brazil']]),
         h('a', { class: 'row tight', href: '#/providers' }, h('span', { class: 'grow' }, 'Providers and AniList sync'), icon('chevron_right')))),
+      panel('Notifications', 'Windows tells you when something new is out. TempestWatch has to be running for this, also without its window.', h('div', { class: 'grid-2' },
+        pick('New releases of', 'notify', [['watching', 'What I watch and read'], ['planned', 'That, and what I plan'], ['off', 'Nothing']]),
+        h('div', { class: 'row tight' }, h('span', { class: 'grow' }, 'See how it looks'), button('Show one', () => attempt(() => call('test_notice')), { style: 'small', disabled: !background.window })),
+        flip('Keep running when closed', 'The window closes, the icon next to the clock stays. Quit with a right click on it', 'background'),
+        toggle('Start with Windows', background.possible ? 'Without a window, only as the icon next to the clock' : 'Not possible when started from source', background.autostart, async (on, box) => {
+          const state = await attempt(() => call('set_autostart', { on }));
+          if (state) background = state; else box.checked = !on;
+        })),
+      ),
       videos,
       panel('Privacy', 'Your library, notes and history stay on this computer. Only search words and the titles you look up go to the services, and list entries go to AniList if you connect it.',
         flip('Connect to metadata services', 'Switch this off to use TempestWatch completely offline', 'online')),
