@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
@@ -58,6 +59,20 @@ EDITABLE: dict[str, Callable[[Any], Any]] = {
     "release_status": _release_status,
     "genres": _genres,
 }
+
+
+def _time(moment: str) -> datetime:
+    """Viewings can have a date only."""
+    found = datetime.fromisoformat(moment)
+    return found if found.tzinfo else found.replace(tzinfo=timezone.utc)
+
+
+def _hours(first: str, second: str) -> float:
+    return (_time(second) - _time(first)).total_seconds() / 3600
+
+
+def _local_day(moment: str) -> str:
+    return _time(moment).astimezone().date().isoformat()
 
 
 class Library:
@@ -558,6 +573,52 @@ class Library:
             self._after_progress(title_id, watched, number is not None)
         self._changed()
         return self.card(title_id)
+
+    def watched_elsewhere(self, title_id: str, season: int, number: int, finished: bool, at: str | None) -> bool | None:
+        """Take over what another program played. Progress only grows. `finished`: it was really played, not just
+        marked. Returns whether this changed something, or None if the title has no such episode."""
+        with self._db.transaction():
+            card, entry = self.card(title_id), self._entry(title_id)
+            if card["kind"] == "movie":
+                latest = self._db.value("SELECT max(at) FROM history WHERE title_id = ?", title_id)
+                again = finished and at and (not latest or _hours(latest, at) >= 12)
+                if card["progress"] and not again:
+                    return False
+                self._add_viewing(title_id, at)
+            elif card["listed"]:
+                if not self._db.value("SELECT 1 FROM episodes WHERE title_id = ? AND season = ? AND number = ?",
+                                      title_id, season, number):
+                    return None
+                if self._db.value("SELECT 1 FROM history WHERE title_id = ? AND round = ? AND season = ? AND first = ?",
+                                  title_id, entry["round"], season, number):
+                    return False
+                self._tick(entry, season, number, at)
+                self._recount(title_id)
+            else:
+                if card["kind"] == "manga" or season != 1 or number < 1:
+                    return None
+                if number <= card["progress"]:
+                    return False
+                at = at if number - card["progress"] <= CATCH_UP else None
+                self._count_to(entry, card["kind"], number, at)
+            if card["kind"] != "movie":
+                self._touch(title_id, {}, progressed=True)
+                self._after_progress(title_id, True, at is not None)
+                if at:  # it can have happened on an earlier day
+                    after = self.card(title_id)
+                    days = {key: _local_day(at) for key in ("started", "completed") if after[key] != card[key]}
+                    if days:
+                        self._db.update("entries", "title_id", title_id, days)
+        self._changed()
+        return True
+
+    def watched_spots(self) -> dict[str, set[tuple[int, int]]]:
+        """The ticked episodes of the shows, in the current run."""
+        result: dict[str, set[tuple[int, int]]] = {}
+        for row in self._db.rows("SELECT h.title_id, h.season, h.first FROM history h JOIN entries e ON e.title_id = h.title_id "
+                                 "WHERE h.season IS NOT NULL AND h.round = e.round"):
+            result.setdefault(row["title_id"], set()).add((row["season"], row["first"]))
+        return result
 
     # Movies
 

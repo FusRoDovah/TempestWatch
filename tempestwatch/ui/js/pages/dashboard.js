@@ -7,6 +7,7 @@ import { addManual } from './editor.js';
 import { bar, foundCard, nextButton, playButton, searchPill, titleCard, titleLink, titleRow } from '../parts.js';
 import { setting, store, visible } from '../store.js';
 import { activityChart } from './charts.js';
+import { playerNotice } from './player.js';
 
 const NAMES = {
   hero: 'Continue and overview', quick: 'Quick actions', watching: 'Currently watching', reading: 'Currently reading',
@@ -115,7 +116,7 @@ export function dashboard(view) {
     view.header('Personal Dashboard', `${of(going, false).length} watching · ${of(going, true).length} reading · ${plural(visible().length, 'title')}`,
       searchPill('Search library...'), button('Customize', customize));
     const on = store.settings.dashboard.filter((item) => item.on);
-    view.content(on.length ? h('div', { class: 'columns' }, on.map((item) => SECTIONS[item.id]()))
+    view.content(on.length ? h('div', { class: 'columns' }, playerNotice(), on.map((item) => SECTIONS[item.id]()))
       : empty('dashboard', 'All sections are hidden', button('Customize', customize)));
     if (!asked && store.settings.online && on.some((item) => item.id === 'recommendations')) {
       asked = true;

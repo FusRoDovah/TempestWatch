@@ -4,7 +4,7 @@ import { call } from './api.js';
 import { attempt, toast } from './dom.js';
 import { KINDS, statusName } from './format.js';
 
-export const store = { cards: new Map(), files: new Map(), settings: {}, providers: [], account: null, version: '' };
+export const store = { cards: new Map(), files: new Map(), waiting: [], settings: {}, providers: [], account: null, version: '' };
 const listeners = new Set();
 
 export const onChange = (listener) => listeners.add(listener);
@@ -19,8 +19,9 @@ export async function load() {
 }
 
 export async function reload() {
-  const [library, files] = await Promise.all([call('library'), call('playable')]);
+  const [library, files, waiting] = await Promise.all([call('library'), call('playable'), call('player_waiting')]);
   store.cards = new Map(library.map((card) => [card.id, card]));
+  store.waiting = waiting;
   store.files = new Map(Object.entries(files).map(([id, spots]) => [id, new Set(spots)]));
   changed();
 }
@@ -100,7 +101,7 @@ let playing = null;
 export async function play(card, spot) {
   const player = await attempt(() => call('play', { title_id: card.id, spot }));
   if (player === undefined) return;
-  playing = { id: card.id, spot, at: Date.now(), progress: card.progress };
+  playing = { id: card.id, spot, at: Date.now(), progress: card.progress, progressed: card.progressed_at };
   toast(`${card.kind === 'movie' ? card.name : `${card.name} · ${spotName(spot)}`} opens${player ? ` in ${player}` : ''}`);
 }
 
@@ -119,6 +120,7 @@ addEventListener('focus', () => {
   const card = last && store.cards.get(last.id);
   if (!last || Date.now() - last.at < 180000) return;
   playing = null;
-  if (!card || card.progress !== last.progress) return; // already marked, for example by the sync with AniList
+  // Already marked, for example by TempestPlayer or the sync with AniList.
+  if (!card || card.progress !== last.progress || card.progressed_at !== last.progressed) return;
   toast(`Finished ${card.kind === 'movie' ? card.name : `${card.name} ${spotName(last.spot)}`}?`, { action: 'Mark as watched', run: () => watched(last), time: 30000 });
 });

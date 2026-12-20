@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0
+
+**New**
+
+- Sync with TempestPlayer: switch on “Sync with TempestWatch” in its settings. Episodes and films you finish there, also
+  streamed ones, are counted here, and what is watched here is marked there. Progress is never taken back
+- What TempestPlayer played that is not in your library waits on the dashboard. You choose the title, find and add it, or
+  say that it is not for your library. Nothing is added without you
+- The question “Finished …?” after playing no longer appears when the episode was already counted
+
 ## 1.4.1
 
 **Fixed**

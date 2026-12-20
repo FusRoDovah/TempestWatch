@@ -22,6 +22,7 @@ From source, with Python 3.12 or newer: start `TempestWatch.bat`.
 - A dashboard with sections that you switch on, off and arrange
 - Statistics. Counted numbers and estimates are marked as such
 - [Play your own video files](#video-files), for example with TempestPlayer
+- [Sync with TempestPlayer](#tempestplayer): what you watch there is counted here
 - [Notifications](#notifications) when a new episode or chapter is out
 - [Sync with AniList](#anilist), and [import and export](#import-and-export)
 
@@ -76,9 +77,23 @@ title and use “More actions”, “Choose video files”. There you can also s
 
 - Files are only read. Nothing is renamed, moved or uploaded.
 - The folders are looked through at the start and every 10 minutes. Files of a drive that is not connected stay known.
-- Players do not report what you watched. When you come back after at least three minutes, TempestWatch asks whether to mark the
-  episode. TempestPlayer can add finished anime episodes to AniList itself, and the AniList sync then brings them here.
+- Other players do not report what you watched. When you come back after at least three minutes, TempestWatch asks whether to mark
+  the episode. TempestPlayer reports it by itself, see below.
 - Folders and player are stored in `videos.json` on this computer and are not part of a backup.
+
+## TempestPlayer
+
+If [TempestPlayer](https://github.com/FusRoDovah/TempestPlayer) is installed on the same computer, switch on “Sync with TempestWatch”
+in its settings. Then:
+
+- Episodes and films you finish in TempestPlayer are counted here: files of its video library, and episodes streamed from its
+  plugins. The first time, this includes everything it already counts as watched, without a date.
+- What TempestWatch counts as watched is marked in the video library of TempestPlayer.
+- Progress is never taken back on either side, and a movie only gets another viewing when it was really played again.
+- A title that is not in your library is never added by itself. The dashboard says that TempestPlayer played something, and you
+  choose the title, find and add it, or say that it is not for your library. Later episodes then go there by themselves.
+- Neither program needs the other to run. They leave files for each other in the folder `TempestPlayer` in the data folder.
+  The settings of TempestWatch can switch the sync off here as well.
 
 ## Notifications
 
@@ -111,6 +126,7 @@ Everything is in `%LOCALAPPDATA%\TempestWatch`:
 | `covers` | Downloaded covers and your own |
 | `backups` | Safety copies, made daily and before every sync, import and update of the database |
 | `videos.json` | Your video folders and the player |
+| `TempestPlayer` | What TempestPlayer and TempestWatch tell each other |
 | `keys.dat` | Keys and accounts, encrypted by Windows for your user account |
 | `tempestwatch.log` | Problems, for bug reports |
 
@@ -121,7 +137,7 @@ entries go to AniList if you connect it. “Settings”, “Privacy” switches 
 
 - Live sync with MyAnimeList and other list services
 - Sync between several computers
-- Connections to TempestRead and TempestHome, and progress that comes directly from TempestPlayer
+- Connections to TempestRead and TempestHome
 - Languages other than English
 
 ## Development

@@ -34,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
     "sync_auto": False,
     "notify": "watching",
     "background": False,
+    "player_sync": True,
 }
 CHOICES: dict[str, tuple[Any, ...]] = {
     "start_page": PAGES, "theme": ("dark", "light", "system"), "card_size": ("small", "normal", "large"),
