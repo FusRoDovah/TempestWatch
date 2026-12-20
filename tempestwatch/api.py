@@ -1,0 +1,478 @@
+"""Everything the user interface can ask for. Each public method is one call, see server.py."""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import logging
+import os
+import threading
+import webbrowser
+from collections.abc import Callable
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from tempestwatch import __version__
+from tempestwatch.core.errors import AppError
+from tempestwatch.core.models import check_kind, now, today
+from tempestwatch.providers.anilist import AniList, AniListApi
+from tempestwatch.providers.kitsu import Kitsu
+from tempestwatch.providers.tmdb import TMDB
+from tempestwatch.providers.tvmaze import TVmaze
+from tempestwatch.services import mal_xml
+from tempestwatch.services.backup import Backup
+from tempestwatch.services.covers import Covers
+from tempestwatch.services.library import Library
+from tempestwatch.services.lists import Lists
+from tempestwatch.services.metadata import Metadata
+from tempestwatch.services.settings import Settings
+from tempestwatch.services.stats import Stats
+from tempestwatch.storage.database import Database
+from tempestwatch.sync.account import AniListAccount
+from tempestwatch.sync.engine import Plan, SyncEngine
+from tempestwatch.sync.login import Login
+from tempestwatch.system.secrets import Secrets
+
+log = logging.getLogger(__name__)
+WAKE_EVERY = 1800  # seconds between two rounds of background work
+AUTO_SYNC_DELAY = 20
+AUTO_SYNC_EVERY = 1800
+
+
+class Api:
+    def __init__(self, folder: Path, save_file: Callable[[str], str | None] | None = None,
+                 open_url: Callable[[str], Any] = webbrowser.open) -> None:
+        self._folder = folder
+        self._db = Database(folder / "library.db")
+        self._settings = Settings(self._db)
+        self._secrets = Secrets(folder / "keys.dat")
+        self._library = Library(self._db, self._settings)
+        self._lists = Lists(self._db)
+        self._stats = Stats(self._db, self._library)
+        self._backup = Backup(self._db, self._library)
+        self._covers = Covers(self._db, self._library, folder / "covers")
+        api = AniListApi()
+        self._account = AniListAccount(api, self._secrets)
+        self._metadata = Metadata(self._db, self._settings, self._library, [
+            Kitsu(), AniList(api, lambda: self._account.user() is not None),
+            TVmaze(lambda: self._settings.get("country")), TMDB(lambda: self._secrets.get("tmdb.key"))])
+        self._sync = SyncEngine(self._db, self._library, self._settings)
+        self._login = Login(self._account.connect)
+        self._save_file = save_file or self._save_to_exports
+        self._open_url = open_url
+        self._plan: Plan | None = None
+        self._import: tuple[str, Any] | None = None
+        self._job: dict[str, Any] = {"name": None, "done": 0, "total": 0, "result": None, "error": None, "number": 0}
+        self._job_lock = threading.Lock()
+        self._stop = threading.Event()
+        self._cancel = threading.Event()
+        self._wake = threading.Event()
+        self._sync_timer: threading.Timer | None = None
+        self._version = 0  # grows when background work changed the library
+        self._library.on_change(self._library_changed)
+
+    # Background work
+
+    def _start(self) -> None:
+        self._covers.check()
+        self._covers.clean()
+        self._db.daily_snapshot()
+        self._metadata.clean_cache()
+        threading.Thread(target=self._background, daemon=True, name="background").start()
+        if self._settings.get("sync_auto"):
+            self._schedule_sync(5)
+
+    def _background(self) -> None:
+        while not self._stop.is_set():
+            try:
+                changed = self._covers.load_missing(self._stop) if self._settings.get("online") else 0
+                self._version += bool(changed)
+                changed = self._metadata.refresh_due(self._stop)
+                self._version += bool(changed)
+                if changed:
+                    continue  # new pictures may be known now
+            except Exception:
+                if self._stop.is_set():
+                    return  # the library was closed in the middle of it
+                log.exception("Background work failed")
+            self._wake.wait(WAKE_EVERY)
+            self._wake.clear()
+
+    def _library_changed(self) -> None:
+        self._wake.set()
+        if self._settings.get("sync_auto"):
+            self._schedule_sync(AUTO_SYNC_DELAY)
+
+    def _schedule_sync(self, delay: float) -> None:
+        if self._sync_timer:
+            self._sync_timer.cancel()
+        self._sync_timer = threading.Timer(delay, self._auto_sync)
+        self._sync_timer.daemon = True
+        self._sync_timer.start()
+
+    def _auto_sync(self) -> None:
+        """Only after the first sync, which the user has seen and confirmed."""
+        if self._stop.is_set() or not self._settings.get("sync_auto"):
+            return
+        if self._account.user() and self._settings.note("sync.anilist") and self._settings.get("online"):
+            try:
+                result = self._sync.apply(self._sync.plan(self._account), lambda done, total: None, self._stop)
+                self._version += bool(result["done"])
+            except AppError as problem:
+                log.info("Automatic sync: %s", problem)
+            except Exception:
+                log.exception("Automatic sync failed")
+        self._schedule_sync(AUTO_SYNC_EVERY)
+
+    def _close(self) -> None:
+        self._stop.set()
+        self._cancel.set()
+        self._wake.set()
+        self._login.cancel()
+        if self._sync_timer:
+            self._sync_timer.cancel()
+        self._db.close()
+
+    def _run_job(self, name: str, work: Callable[[], Any]) -> dict[str, Any]:
+        """Long work in the background. The page asks for its state with status()."""
+        with self._job_lock:
+            if self._job["name"]:
+                raise AppError("Something else is still running. Please wait a moment.")
+            self._job = {"name": name, "done": 0, "total": 0, "result": None, "error": None, "number": self._job["number"] + 1}
+            self._cancel.clear()
+        job = self._job
+
+        def run() -> None:
+            try:
+                job["result"] = work()
+            except AppError as problem:
+                job["error"] = str(problem)
+            except Exception:
+                log.exception("%s failed", name)
+                job["error"] = "Something went wrong. The log file in the data folder has the details."
+            finally:
+                self._version += 1
+                job["name"] = None
+                self._wake.set()
+
+        threading.Thread(target=run, daemon=True, name=name).start()
+        return {"number": job["number"]}
+
+    def _report(self, done: int, total: int) -> None:
+        self._job["done"], self._job["total"] = done, total
+
+    # Application
+
+    def boot(self) -> dict[str, Any]:
+        return {"version": __version__, "settings": self._settings.all(), "counts": self._library.counts(),
+                "providers": self._metadata.overview(), "account": self._account.user()}
+
+    def status(self) -> dict[str, Any]:
+        return {"job": dict(self._job), "library": self._version, "login": self._login.state(), "waiting": self._metadata.waiting()}
+
+    def cancel_job(self) -> None:
+        self._cancel.set()
+
+    def set_setting(self, key: str, value: Any) -> dict[str, Any]:
+        result = self._settings.set(key, value)
+        if key == "sync_auto" and value:
+            self._schedule_sync(1)
+        self._wake.set()
+        return result
+
+    def open_link(self, url: str) -> None:
+        parts = urlsplit(url)
+        if parts.scheme != "https" or not parts.hostname:
+            raise AppError("This address cannot be opened")
+        self._open_url(url)
+
+    # Library
+
+    def library(self, kind: str | None = None) -> list[dict[str, Any]]:
+        return self._library.cards(kind)
+
+    def counts(self) -> dict[str, int]:
+        return self._library.counts()
+
+    def title(self, title_id: str) -> dict[str, Any]:
+        return self._library.details(title_id)
+
+    def add(self, provider: str, kind: str, external_id: str, status: str | None = None) -> dict[str, Any]:
+        title_id, new = self._metadata.add(provider, kind, external_id, status)
+        return {"id": title_id, "new": new, "card": self._library.card(title_id)}
+
+    def add_manual(self, kind: str, fields: dict[str, Any], status: str | None = None) -> dict[str, Any]:
+        title_id, new = self._library.add_manual(kind, fields, status)
+        return {"id": title_id, "new": new, "card": self._library.card(title_id)}
+
+    def update(self, title_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+        return self._library.update(title_id, changes)
+
+    def step(self, title_id: str, amount: int) -> dict[str, Any]:
+        return self._library.step(title_id, amount)
+
+    def mark_episodes(self, title_id: str, season: int, number: int | None, watched: bool) -> dict[str, Any]:
+        return self._library.mark_episodes(title_id, season, number, watched)
+
+    def start_again(self, title_id: str) -> dict[str, Any]:
+        return self._library.start_again(title_id)
+
+    def add_viewing(self, title_id: str, at: str | None = None) -> dict[str, Any]:
+        return self._library.add_viewing(title_id, at)
+
+    def remove_viewing(self, history_id: str) -> dict[str, Any]:
+        return self._library.remove_viewing(history_id)
+
+    def remove(self, title_id: str) -> None:
+        self._library.remove(title_id)
+
+    def restore_title(self, title_id: str) -> dict[str, Any]:
+        return self._library.restore(title_id)
+
+    def removed(self) -> list[dict[str, Any]]:
+        return self._library.removed()
+
+    def purge_removed(self) -> int:
+        self._db.snapshot("before-cleaning")
+        return self._library.purge_removed()
+
+    def refresh(self, title_id: str) -> dict[str, Any]:
+        self._metadata.refresh(title_id)
+        self._wake.set()
+        return self._library.details(title_id)
+
+    def connect_title(self, title_id: str, provider: str, kind: str, external_id: str) -> dict[str, Any]:
+        self._metadata.connect(title_id, provider, kind, external_id)
+        return self._library.details(title_id)
+
+    def set_cover(self, title_id: str, data: str | None) -> dict[str, Any]:
+        """Use an own picture, or the one of the service again."""
+        if data is None:
+            self._library.set_cover(title_id, None)
+        else:
+            self._covers.set_own(title_id, _decode(data))
+        return self._library.details(title_id)
+
+    # Search and Discover
+
+    def search(self, text: str, kinds: list[str]) -> dict[str, Any]:
+        return self._metadata.search(text, kinds)
+
+    def shelves(self, kind: str) -> dict[str, Any]:
+        return self._metadata.shelves(kind)
+
+    def discover(self, kind: str, section: str, genre: str | None = None, year: int | None = None) -> dict[str, Any]:
+        return self._metadata.discover(kind, section, genre, year)
+
+    def preview(self, provider: str, kind: str, external_id: str) -> dict[str, Any]:
+        return self._metadata.preview(provider, kind, external_id)
+
+    def recommendations(self) -> list[dict[str, Any]]:
+        return self._metadata.recommendations()
+
+    # Lists
+
+    def lists(self) -> dict[str, Any]:
+        return self._lists.all()
+
+    def list(self, list_id: str) -> dict[str, Any]:
+        return self._lists.get(list_id)
+
+    def create_list(self, name: str, description: str = "") -> dict[str, Any]:
+        return self._lists.create(name, description)
+
+    def update_list(self, list_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+        return self._lists.update(list_id, changes)
+
+    def delete_list(self, list_id: str) -> None:
+        self._lists.delete(list_id)
+
+    def restore_list(self, list_id: str) -> None:
+        self._lists.restore(list_id)
+
+    def put_in_list(self, list_id: str, title_id: str, inside: bool) -> None:
+        self._lists.put(list_id, title_id, inside)
+
+    def reorder_list(self, list_id: str, title_ids: list[str]) -> None:
+        self._lists.reorder(list_id, title_ids)
+
+    # Dashboard and statistics
+
+    def upcoming(self) -> list[dict[str, Any]]:
+        """Releases of the next four weeks for titles the user follows."""
+        until = (date.today() + timedelta(days=28)).isoformat()
+        found = self._db.rows(
+            """SELECT t.id, x.season, x.number, x.name AS episode, x.air_date AS at FROM episodes x
+               JOIN titles t ON t.id = x.title_id JOIN entries e ON e.title_id = t.id
+               WHERE t.kind = 'tv' AND e.deleted_at IS NULL AND e.status IN ('current', 'planned')
+               AND x.air_date BETWEEN ? AND ?
+               UNION ALL
+               SELECT t.id, t.next_season, t.next_unit, '', t.next_at FROM titles t JOIN entries e ON e.title_id = t.id
+               WHERE t.kind IN ('anime', 'manga') AND e.deleted_at IS NULL AND e.status IN ('current', 'planned')
+               AND t.next_at BETWEEN ? AND ?
+               UNION ALL
+               SELECT t.id, NULL, NULL, '', t.start_date FROM titles t JOIN entries e ON e.title_id = t.id
+               WHERE e.deleted_at IS NULL AND e.status = 'planned' AND t.next_at IS NULL
+               AND t.kind <> 'tv' AND length(t.start_date) = 10 AND t.start_date BETWEEN ? AND ?
+               ORDER BY 5 LIMIT 30""", today(), until, now(), until + "T99", today(), until)
+        return found
+
+    def statistics(self) -> dict[str, Any]:
+        return self._stats.overview()
+
+    def activity(self, days: int) -> Any:
+        return self._stats.activity(max(1, min(400, int(days))))
+
+    # Services
+
+    def providers(self) -> list[dict[str, Any]]:
+        return self._metadata.overview()
+
+    def set_key(self, provider: str, key: str) -> list[dict[str, Any]]:
+        """Store a key after the service has accepted it. An empty key deletes it."""
+        service = self._metadata.providers.get(provider)
+        if not isinstance(service, TMDB):
+            raise AppError("This service needs no key")
+        key = "".join(key.split())
+        if key:
+            if not key.isascii():
+                raise AppError("This is not a key")
+            service.check(key)
+        self._secrets.set(f"{provider}.key", key or None)
+        self._metadata.clean_cache(everything=True)
+        self._wake.set()
+        return self._metadata.overview()
+
+    def clear_cache(self) -> None:
+        self._metadata.clean_cache(everything=True)
+
+    # Account and synchronisation
+
+    def account(self) -> dict[str, Any]:
+        return {"user": self._account.user(), "client_id": self._settings.note("anilist.client") or "",
+                "redirect": self._login.address, "last": self._settings.note("sync.anilist"),
+                "linked": self._db.value("SELECT count(*) FROM sync_links WHERE service = 'anilist'")}
+
+    def start_login(self, client_id: str) -> None:
+        client_id = client_id.strip()
+        if not client_id.isdigit() or len(client_id) > 12:
+            raise AppError("The client ID is a number")
+        self._settings.set_note("anilist.client", client_id)
+        self._login.start()
+        self._open_url(f"https://anilist.co/api/v2/oauth/authorize?client_id={client_id}&response_type=token")
+
+    def finish_login(self, token: str) -> str:
+        """For the case that the browser could not hand over the token by itself."""
+        user = self._account.connect(token)
+        self._login.cancel()
+        return user
+
+    def disconnect(self) -> None:
+        self._account.disconnect()
+        self._sync.forget("anilist")
+        self._settings.set("sync_auto", False)
+        self._settings.set("anime_provider", "kitsu")
+
+    def plan_sync(self, user: str | None = None) -> dict[str, Any]:
+        """Look what a sync would do. With `user`, look at the public list of somebody instead."""
+        if user is not None:
+            user = user.strip().lstrip("@")
+            if not user or len(user) > 40:
+                raise AppError("Enter a user name of AniList")
+
+        def work() -> dict[str, Any]:
+            self._plan = self._sync.plan(self._account, user)
+            return self._plan.summary()
+        return self._run_job("plan", work)
+
+    def apply_sync(self, plan_id: str) -> dict[str, Any]:
+        plan = self._plan
+        if not plan or plan.id != plan_id:
+            raise AppError("This preview is outdated. Please look again.")
+        self._plan = None
+        return self._run_job("sync", lambda: self._sync.apply(plan, self._report, self._cancel))
+
+    # Import, export, backup
+
+    def read_import(self, name: str, data: str) -> dict[str, Any]:
+        """Check a file and say what it would change. Nothing is changed yet."""
+        raw = _decode(data)
+        if raw[:2] == b"\x1f\x8b" or raw.lstrip(b"\xef\xbb\xbf \r\n\t")[:1] == b"<":
+            rows = mal_xml.parse(raw)
+            self._import = ("mal", rows)
+            return {"type": "mal", "name": name, **mal_xml.preview(self._library, rows)}
+        tables = self._backup.read(raw)
+        self._import = ("backup", tables)
+        return {"type": "backup", "name": name, **self._backup.preview(tables)}
+
+    def apply_import(self, mode: str) -> int:
+        """`mode`: add only new titles, overwrite known ones as well, or replace the library by a backup."""
+        if not self._import or mode not in ("add", "overwrite", "replace"):
+            raise AppError("Choose a file first")
+        kind, content = self._import
+        if kind == "mal":
+            if mode == "replace":
+                raise AppError("Only a backup can replace the library")
+            count = mal_xml.load(self._db, self._library, content, mode == "overwrite")
+        else:
+            count = self._backup.restore(content, mode == "replace")
+            self._covers.check()
+        self._import = None
+        self._version += 1
+        self._wake.set()
+        return count
+
+    def export(self, form: str) -> dict[str, Any] | None:
+        """Save a file where the user wants it. Returns None if the user cancelled."""
+        day = date.today().isoformat()
+        missing = 0
+        if form == "json":
+            name, data = f"TempestWatch-{day}.json", self._backup.export_json()
+        elif form == "csv":
+            name, data = f"TempestWatch-{day}.csv", self._backup.export_csv()
+        elif form in ("mal-anime", "mal-manga"):
+            kind = check_kind(form[4:])
+            data, count, missing = mal_xml.export(self._db, self._library, kind)
+            if not count:
+                raise AppError("None of these titles has an id of MyAnimeList yet")
+            name = f"{kind}list-{day}.xml.gz"
+        else:
+            raise AppError("Unknown format")
+        target = self._save_file(name)
+        if not target:
+            return None
+        try:
+            staged = Path(f"{target}.part")
+            staged.write_bytes(data)
+            os.replace(staged, target)
+        except OSError as problem:
+            raise AppError(f"The file could not be saved: {problem.strerror}") from None
+        return {"path": target, "missing": missing}
+
+    def _save_to_exports(self, name: str) -> str:
+        folder = self._folder / "exports"
+        folder.mkdir(exist_ok=True)
+        return str(folder / name)
+
+    def storage(self) -> dict[str, Any]:
+        def size(folder: Path) -> int:
+            return sum(file.stat().st_size for file in folder.glob("*") if file.is_file())
+        copies = sorted(self._db.copies_dir.glob("library-*.db"), reverse=True)
+        return {"file": str(self._db.file), "database": self._db.file.stat().st_size, "covers": size(self._covers.folder),
+                "cache": self._metadata.cache_size(), "copies": [{"name": c.name, "size": c.stat().st_size} for c in copies],
+                "removed": len(self._library.removed())}
+
+    def verify(self) -> list[str]:
+        return self._db.verify()
+
+    def open_folder(self) -> None:
+        os.startfile(self._folder)
+
+
+def _decode(data: str) -> bytes:
+    try:
+        return base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError, TypeError):
+        raise AppError("The file could not be read") from None
