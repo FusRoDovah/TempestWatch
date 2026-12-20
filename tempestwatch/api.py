@@ -28,6 +28,7 @@ from tempestwatch.services.covers import Covers
 from tempestwatch.services.library import Library
 from tempestwatch.services.lists import Lists
 from tempestwatch.services.metadata import Metadata
+from tempestwatch.services.player import Player
 from tempestwatch.services.settings import Settings
 from tempestwatch.services.stats import Stats
 from tempestwatch.services.videos import Videos
@@ -40,6 +41,7 @@ from tempestwatch.system.secrets import Secrets
 
 log = logging.getLogger(__name__)
 TELL_EVERY = 30  # seconds between two looks for new releases
+LISTEN_EVERY = 3  # seconds between two looks for notes of TempestPlayer
 LOOK_EVERY = 600  # seconds between two looks into the video folders
 WAKE_EVERY = 1800  # seconds between two rounds of background work
 AUTO_SYNC_DELAY = 20
@@ -61,6 +63,7 @@ class Api:
         self._stats = Stats(self._db, self._library)
         self._backup = Backup(self._db, self._library)
         self._videos = Videos(self._db, self._library, folder / "videos.json")
+        self._player = Player(self._db, self._library, self._videos, folder / "TempestPlayer")
         self._choose = choose
         self._alerts = Alerts(self._db, self._settings)
         self._notify = notify
@@ -84,6 +87,7 @@ class Api:
         self._wake = threading.Event()
         self._look = threading.Event()
         self._sync_timer: threading.Timer | None = None
+        self._edited = threading.Event()  # the library changed, which TempestPlayer should know
         self._version = 0  # grows when background work changed the library
         self._library.on_change(self._library_changed)
 
@@ -98,6 +102,7 @@ class Api:
         if self._notify:
             threading.Thread(target=self._tell_releases, daemon=True, name="alerts").start()
         threading.Thread(target=self._look_for_videos, daemon=True, name="videos").start()
+        threading.Thread(target=self._listen_to_player, daemon=True, name="player").start()
         if self._settings.get("sync_auto"):
             self._schedule_sync(5)
 
@@ -123,6 +128,26 @@ class Api:
                 log.exception("Looking for videos failed")
             self._look.wait(LOOK_EVERY)
 
+    def _listen_to_player(self) -> None:
+        version = -1
+        while not self._stop.is_set():
+            try:
+                if self._settings.get("player_sync"):
+                    changed = self._player.take_notes()
+                    edited = self._edited.is_set() or version != self._version
+                    self._edited.clear()
+                    version = self._version
+                    if edited:
+                        changed |= self._player.try_again()
+                    self._version += changed
+                    if edited or changed or self._player.changed_there():
+                        self._player.tell()
+            except Exception:
+                if self._stop.is_set():
+                    return  # the library was closed in the middle of it
+                log.exception("The sync with TempestPlayer failed")
+            self._stop.wait(LISTEN_EVERY)
+
     def _background(self) -> None:
         while not self._stop.is_set():
             try:
@@ -140,6 +165,7 @@ class Api:
             self._wake.clear()
 
     def _library_changed(self) -> None:
+        self._edited.set()
         self._wake.set()
         if self._settings.get("sync_auto"):
             self._schedule_sync(AUTO_SYNC_DELAY)
@@ -307,6 +333,10 @@ class Api:
 
     def discover(self, kind: str, section: str, genre: str | None = None, year: int | None = None) -> dict[str, Any]:
         return self._metadata.discover(kind, section, genre, year)
+
+    def credits(self, title_id: str | None = None, provider: str | None = None, kind: str | None = None,
+                external_id: str | None = None) -> dict[str, Any] | None:
+        return self._metadata.credits(title_id, provider, kind, external_id)
 
     def preview(self, provider: str, kind: str, external_id: str) -> dict[str, Any]:
         return self._metadata.preview(provider, kind, external_id)
@@ -503,6 +533,23 @@ class Api:
 
     def play(self, title_id: str, spot: str) -> str:
         return self._videos.play(title_id, spot)
+
+    # TempestPlayer
+
+    def player(self) -> dict[str, Any]:
+        return self._player.state()
+
+    def player_waiting(self) -> list[dict[str, Any]]:
+        return self._player.waiting() if self._settings.get("player_sync") else []
+
+    def player_choose(self, kind: str, key: str, season: int, title_id: str | None, shift: int = 0) -> int:
+        """What was watched is this title. Returns how many of its episodes the title does not have."""
+        left = self._player.choose((kind, key, season), title_id, shift)
+        self._edited.set()
+        return left
+
+    def player_ask_again(self) -> None:
+        self._player.ask_again()
 
     def _ask_for(self, what: str) -> str | None:
         """Paths come only from a window of Windows, never from the page."""

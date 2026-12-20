@@ -164,3 +164,45 @@ class Meta:
         data["episodes"] = [Episode(**e) for e in data.get("episodes", [])]
         data["relations"] = [Relation(**r) for r in data.get("relations", [])]
         return cls(**data)
+
+
+@dataclass
+class Voice:
+    """Who plays or speaks a character."""
+
+    name: str
+    language: str = ""  # empty for actors in front of the camera
+    image: str | None = None
+
+
+@dataclass
+class Role:
+    """A character and the people who play or speak it."""
+
+    name: str
+    main: bool = False
+    image: str | None = None
+    actors: list[Voice] = field(default_factory=list)
+
+
+@dataclass
+class Person:
+    """Someone who made a title: what they did, already joined if it was several jobs."""
+
+    name: str
+    job: str
+    image: str | None = None
+
+
+@dataclass
+class Credits:
+    cast: list[Role] = field(default_factory=list)
+    staff: list[Person] = field(default_factory=list)
+
+    def plain(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def load(cls, data: dict[str, Any]) -> "Credits":
+        return cls([Role(**{**role, "actors": [Voice(**voice) for voice in role["actors"]]}) for role in data["cast"]],
+                   [Person(**person) for person in data["staff"]])

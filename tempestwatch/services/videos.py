@@ -127,7 +127,7 @@ class Videos:
                 self._db.run("DELETE FROM video_files WHERE path = ?", path)
             for path, size in new.items():
                 if any(_inside(path, folder) for folder in self._local["folders"]):  # not removed in the meantime
-                    self._db.insert("video_files", _row(path, size), "INSERT OR REPLACE")
+                    self._db.insert("video_files", describe(path, size), "INSERT OR REPLACE")
         log.info("Videos: %d new, %d gone", len(new), len(gone))
         return True
 
@@ -136,9 +136,8 @@ class Videos:
     def _groups(self) -> dict[str, Group]:
         groups: dict[str, Group] = {}
         for row in self._db.rows("SELECT * FROM video_files WHERE kind <> 'other' ORDER BY path"):
-            spot = (row["year"] or "") if row["kind"] == "film" else row["season"]
-            ident = f"{row['kind']}|{spot}|{row['key']}"
-            group = groups.setdefault(ident, Group(ident, row["kind"], row["title"], row["key"], row["season"], row["year"]))
+            group = grouped(row["kind"], row["title"], row["season"], row["year"])
+            group = groups.setdefault(group.id, group)
             for number in range(row["first"], min(row["last"], row["first"] + 50) + 1):
                 # Of several files for the same episode, the largest is most likely the best.
                 group.files[number] = max(group.files.get(number, (-1, "")), (row["size"], row["path"]))
@@ -146,7 +145,9 @@ class Videos:
 
     def _match(self) -> dict[str, Spots]:
         """The files of every title: "3" for an episode, "2:3" with a season, and "1" for a film."""
-        groups = self._groups()
+        return self.match(self._groups())
+
+    def match(self, groups: dict[str, Group]) -> dict[str, Spots]:
         if not groups:
             return {}
         cards = {card["id"]: card for card in self._library.cards() if card["kind"] != "manga"}
@@ -160,13 +161,13 @@ class Videos:
             if cards[ident]["kind"] == "tv":  # all seasons of the show
                 same = [group for group in groups.values() if (group.kind, group.key) == (chosen.kind, chosen.key)]
             for group in same:
-                _give(result, cards[ident], group, link["shift"])
+                give(result, cards[ident], group, link["shift"])
         names = {ident: [card["name"]] for ident, card in cards.items() if ident not in links}
         for row in self._db.rows("SELECT title_id, name FROM title_names"):
             if row["title_id"] in names and row["name"] != cards[row["title_id"]]["name"]:
                 names[row["title_id"]].append(row["name"])
         for card, group in _guess([cards[ident] for ident in names], names, groups.values()):
-            _give(result, card, group)
+            give(result, card, group)
         return {ident: spots for ident, spots in result.items() if spots}
 
     def playable(self) -> dict[str, list[str]]:
@@ -215,7 +216,13 @@ class Videos:
         return Path(player).stem if player else ""
 
 
-def _row(path: str, size: int) -> dict[str, Any]:
+def grouped(kind: str, title: str, season: int, year: int | None) -> Group:
+    """An empty group with the same id for all files of a season, or of a film."""
+    key = title_key(title)
+    return Group(f"{kind}|{(year or '') if kind == 'film' else season}|{key}", kind, title, key, season, year)
+
+
+def describe(path: str, size: int) -> dict[str, Any]:
     name = read_name(path)
     kind = name.kind
     if kind == "episode" and name.episode != int(name.episode):
@@ -225,7 +232,7 @@ def _row(path: str, size: int) -> dict[str, Any]:
             "season": name.season, "first": first, "last": name.last or first}
 
 
-def _give(result: dict[str, Spots], card: dict[str, Any], group: Group, shift: int = 0) -> None:
+def give(result: dict[str, Spots], card: dict[str, Any], group: Group, shift: int = 0) -> None:
     spots = result.setdefault(card["id"], {})
     for number in sorted(group.files):
         own = number - shift

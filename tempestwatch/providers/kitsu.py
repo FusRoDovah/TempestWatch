@@ -9,8 +9,8 @@ from datetime import date, datetime, timezone
 from typing import Any
 
 from tempestwatch.core.errors import AppError
-from tempestwatch.core.models import Episode, Meta, Relation, genre
-from tempestwatch.providers.base import Provider, Section, plain_text, whole, year_of
+from tempestwatch.core.models import Credits, Episode, Meta, Relation, Role, Voice, genre
+from tempestwatch.providers.base import Provider, Section, plain_text, staff, whole, year_of
 from tempestwatch.providers.http import Client
 
 ROOT = "https://kitsu.app/api/edge"
@@ -23,6 +23,9 @@ GENRES = {name: name.lower().replace(" ", "-") for name in (
     "Psychological", "Romance", "School Life", "Science Fiction", "Seinen", "Shoujo", "Shounen", "Slice of Life",
     "Space", "Sports", "Supernatural", "Thriller", "Vampire")}
 MOST_EPISODES = 100  # names beyond that would take too many requests
+PAGES = {"characters": 2, "staff": 4}  # of 20 each, main characters and the most important jobs come first
+LANGUAGES = {"ja": "Japanese", "en": "English", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian", "ko": "Korean",
+             "pt": "Portuguese", "hu": "Hungarian", "zh": "Chinese", "he": "Hebrew", "pl": "Polish", "ru": "Russian"}
 
 
 class Kitsu(Provider):
@@ -77,6 +80,42 @@ class Kitsu(Provider):
         if kind == "anime":
             meta.episodes = self._episodes(external_id)
         return meta
+
+    def credits(self, kind: str, external_id: str) -> Credits:
+        found = Credits()
+        for reply in self._pages(f"{kind}/{int(external_id)}/characters", include="character,voices.person", sort="role"):
+            index = _index(reply)
+            for row in reply["data"]:
+                character = next(iter(_related(row, index, "character")), None)
+                if not character:
+                    continue
+                voices = []
+                for voice in _related(row, index, "voices"):
+                    person = next(iter(_related(voice, index, "person")), None)
+                    if person:
+                        locale = (voice["attributes"].get("locale") or "")[:2]
+                        voices.append(Voice(person["attributes"]["name"], LANGUAGES.get(locale, locale.upper()),
+                                            _face(person["attributes"].get("image"))))
+                found.cast.append(Role(character["attributes"].get("canonicalName") or character["attributes"]["name"],
+                                       row["attributes"].get("role") == "main", _face(character["attributes"].get("image")), voices))
+        pairs = []
+        for reply in self._pages(f"{kind}/{int(external_id)}/staff", include="person"):
+            index = _index(reply)
+            for row in reply["data"]:
+                person = next(iter(_related(row, index, "person")), None)
+                if person:
+                    pairs.append((person["attributes"]["name"], row["attributes"].get("role") or "", _face(person["attributes"].get("image"))))
+        found.staff = staff(pairs)
+        return found
+
+    def _pages(self, path: str, **params: Any) -> list[dict[str, Any]]:
+        replies = []
+        for page in range(PAGES[path.rsplit("/", 1)[1]]):
+            reply = self._get(path, **params, **{"page[limit]": 20, "page[offset]": page * 20})
+            replies.append(reply)
+            if "next" not in reply.get("links", {}):
+                break
+        return replies
 
     def find_mapped(self, kind: str, site: str, external_id: str) -> Meta | None:
         """The title that another site lists under this id."""
@@ -157,7 +196,12 @@ def _related(row: dict[str, Any], index: dict[tuple[str, str], dict[str, Any]], 
 
 
 def _picture(image: dict[str, Any] | None) -> str | None:
-    return (image or {}).get("large") or (image or {}).get("original")
+    return (image or {}).get("large") or (image or {}).get("original") or (image or {}).get("medium")
+
+
+def _face(image: dict[str, Any] | None) -> str | None:
+    """Kitsu's smaller pictures of people and characters are washed out to white, its originals are fine and small."""
+    return (image or {}).get("original") or _picture(image)
 
 
 def _format(subtype: str | None) -> str | None:

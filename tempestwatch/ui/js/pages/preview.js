@@ -4,10 +4,12 @@ import { call } from '../api.js';
 import { backdrop, button, cover, h, loading } from '../dom.js';
 import { KINDS, day, releaseName, score, statusName, statusesOf } from '../format.js';
 import { quickAdd, store } from '../store.js';
+import { peoplePanels } from './people.js';
 
 export function preview(view) {
   const [provider, kind, id] = view.parts;
   let item = null;
+  let credits = null;
 
   function draw() {
     if (!item) return;
@@ -29,11 +31,13 @@ export function preview(view) {
           h('dl', { class: 'facts' }, facts.filter(([, value]) => value).flatMap(([name, value]) => [h('dt', {}, name), h('dd', {}, String(value))]))),
         item.relations.length > 0 && h('section', { class: 'panel span-12' }, h('h2', {}, 'Related Titles'), h('div', { class: 'grid-3' }, item.relations.map((other) =>
           h('a', { class: 'row tight', href: `#/preview/${other.provider}/${other.kind}/${other.external_id}` }, cover(other, 'thumb'), h('span', { class: 'grow' },
-            h('span', { class: 'mono accent one-line' }, `${other.relation} · ${KINDS[other.kind].one}`.toUpperCase()), h('span', { class: 'title two-lines' }, other.name)))))))]);
+            h('span', { class: 'mono accent one-line' }, `${other.relation} · ${KINDS[other.kind].one}`.toUpperCase()), h('span', { class: 'title two-lines' }, other.name)))))),
+        h('div', { class: 'span-12 stack wide-gap' }, peoplePanels(kind, credits, draw)))]);
   }
 
   view.header('Loading…', null, button('Back', () => history.back(), { symbol: 'arrow_back' }));
   view.content(loading());
+  call('credits', { provider, kind, external_id: id }).then((reply) => { credits = reply; if (item && view.current()) draw(); }, () => {});
   call('preview', { provider, kind, external_id: id }).then((reply) => { item = reply; if (view.current()) draw(); }, (problem) => {
     view.header('Title', null, button('Back', () => history.back(), { symbol: 'arrow_back' }));
     view.problem(problem);

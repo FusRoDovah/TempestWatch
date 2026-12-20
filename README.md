@@ -14,6 +14,7 @@ From source, with Python 3.12 or newer: start `TempestWatch.bat`.
 
 - Separate libraries for anime, manga, shows and movies, as a grid or a list, with filters, sorting and search
 - Status, progress, rating, dates, notes, favorites, and rewatching with its own progress
+- Characters and voice actors, the cast, and the people who made each title
 - Episode checklists by season, chapter and volume counters, and a list of viewings for movies
 - Add titles from a service or by hand, correct any detail, and use your own covers
 - Your own collections across all categories, next to the watchlist, reading list and favorites

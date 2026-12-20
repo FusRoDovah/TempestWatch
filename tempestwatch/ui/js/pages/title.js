@@ -5,6 +5,7 @@ import { attempt, backdrop, button, chip, confirm, cover, h, icon, iconButton, l
 import { KINDS, ago, day, duration, number, percent, plural, releaseName, score, soon, statusName, statusesOf, total } from '../format.js';
 import { editTitle, findMetadata } from './editor.js';
 import { bar, playButton } from '../parts.js';
+import { peoplePanels } from './people.js';
 import { chooseFiles } from './videos.js';
 import { play, put, remove, store, update } from '../store.js';
 
@@ -15,6 +16,7 @@ export function title(view) {
   let season = null;
   let whole = false;
   let mine = null; // the card this page has already drawn
+  let credits = null;
 
   async function refresh() {
     try {
@@ -26,6 +28,17 @@ export function title(view) {
     }
     mine = store.cards.get(id);
     draw();
+    if (!credits) loadCredits();
+  }
+
+  /** Asked once for the page, and quietly: the page is complete without them. */
+  async function loadCredits() {
+    try {
+      credits = await call('credits', { title_id: id }) ?? false;
+    } catch {
+      credits = false;
+    }
+    if (credits) draw();
   }
 
   /** Send a change and show the result. */
@@ -231,7 +244,7 @@ export function title(view) {
     view.content([banner(), h('div', { class: 'columns top' },
       h('div', { class: 'stack wide-gap span-5' }, tracking(), personal()),
       h('div', { class: 'stack wide-gap span-7' }, [checklist, information(), past()].filter(Boolean)),
-      h('div', { class: 'span-12' }, related()))]);
+      h('div', { class: 'span-12 stack wide-gap' }, peoplePanels(item.kind, credits, draw), related()))]);
   }
 
   view.content(loading());

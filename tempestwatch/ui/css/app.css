@@ -163,6 +163,8 @@ tr:last-child td { border-bottom: 0; } .titles-table tr:hover td { background: v
 .banner .left { display: flex; align-items: flex-end; gap: 20px; min-width: 0; } .banner .info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .banner h1 { font-size: 36px; line-height: 42px; letter-spacing: -.5px; overflow-wrap: anywhere; } .banner .bar { width: 256px; max-width: 100%; }
 .description { max-width: 68ch; white-space: pre-line; } .description.short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.people .person { padding: 8px 12px; } .cover.face { width: 44px; aspect-ratio: 1; border-radius: 50%; font-size: 13px; color: var(--soft); border: 1px solid var(--line); } .cover.face img { object-position: top; }
+.people .end { text-align: right; } @media (max-width: 1180px) { .people.grid-2 { grid-template-columns: minmax(0, 1fr); } } .people .end .one-line { direction: ltr; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; } .facts dt { color: var(--faint); font-size: 12px; } .facts dd { margin: 0; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; } .tags > * { padding: 2px 10px; border-radius: 99px; background: var(--high); font-size: 12px; } .tags a:hover { color: var(--accent-text); }
 .counter { text-align: center; font: 700 36px/42px "Space Grotesk", sans-serif; } .counter span { font-size: 18px; color: var(--faint); }

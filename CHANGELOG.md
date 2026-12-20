@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0
+
+**New**
+
+- The people of every title, on its page and in Discover: characters with their voice actors in every language the
+  service knows, the cast of shows and movies, and authors, directors, writers and the rest of the staff
+- If the first service knows no people for a title, the next one that knows the title is asked, for example AniList if it
+  is connected
+
+The people are kept on this computer and asked again after a week, so they also show without internet.
+
 ## 1.3.0
 
 **New**

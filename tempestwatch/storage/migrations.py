@@ -126,4 +126,18 @@ STEPS: list[str] = [
         PRIMARY KEY (title_id, spot)
     );
     """,
+    """
+    -- What was watched in TempestPlayer, but belongs to no title of the library yet. Waits for the user.
+    CREATE TABLE player_waiting (
+        kind TEXT NOT NULL CHECK (kind IN ('film', 'episode')), title TEXT NOT NULL, key TEXT NOT NULL, year INTEGER,
+        season INTEGER NOT NULL, number INTEGER NOT NULL, finished INTEGER NOT NULL, at TEXT,
+        PRIMARY KEY (kind, key, season, number)
+    );
+    -- What the user answered. Without a title: it is not for the library.
+    CREATE TABLE player_links (
+        kind TEXT NOT NULL, key TEXT NOT NULL, season INTEGER NOT NULL,
+        title_id TEXT REFERENCES titles ON DELETE CASCADE, shift INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (kind, key, season)
+    );
+    """,
 ]

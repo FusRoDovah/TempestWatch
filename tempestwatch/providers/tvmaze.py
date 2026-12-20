@@ -9,8 +9,8 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
 
-from tempestwatch.core.models import Episode, Meta, genre
-from tempestwatch.providers.base import Provider, Section, plain_text, whole, year_of
+from tempestwatch.core.models import Credits, Episode, Meta, Role, Voice, genre
+from tempestwatch.providers.base import Provider, Section, plain_text, staff, whole, year_of
 from tempestwatch.providers.http import Client
 
 ROOT = "https://api.tvmaze.com"
@@ -54,6 +54,21 @@ class TVmaze(Provider):
             meta.next_at = f"{stamp}Z" if stamp and following.get("airtime") else following["airdate"]
         return meta
 
+    def credits(self, kind: str, external_id: str) -> Credits:
+        cast = self._get(f"shows/{int(external_id)}/cast")
+        crew = self._get(f"shows/{int(external_id)}/crew")
+        found = Credits()
+        for row in cast[:40]:
+            person, character = row.get("person") or {}, row.get("character") or {}
+            actor = Voice(person.get("name") or "", "Voice" if row.get("voice") else "", _image(person))
+            known = next((role for role in found.cast if role.name == character.get("name")), None)
+            if known:  # one character, played by several people
+                known.actors.append(actor)
+            elif character.get("name") and actor.name:
+                found.cast.append(Role(character["name"], len(found.cast) < 6, _image(character), [actor]))
+        found.staff = staff([((row.get("person") or {}).get("name") or "", row.get("type") or "", _image(row.get("person") or {})) for row in crew])
+        return found
+
     def discover(self, kind: str, section: str, genre: str | None = None, year: int | None = None) -> list[Meta]:
         days = {"today": [0], "premieres": [0, -1, -2, -3, -4, -5, -6], "soon": [1, 2, 3]}[section]
         shows: dict[int, dict[str, Any]] = {}
@@ -82,3 +97,8 @@ class TVmaze(Provider):
             site_score=whole(((row.get("rating") or {}).get("average") or 0) * 10),
             cover_url=(image.get("original") or image.get("medium") or "").replace("http://", "https://") or None, page_url=row.get("url"),
             ids={"imdb": row["externals"]["imdb"]} if (row.get("externals") or {}).get("imdb") else {})
+
+
+def _image(row: dict[str, Any]) -> str | None:
+    image = row.get("image") or {}
+    return (image.get("medium") or image.get("original") or "").replace("http://", "https://") or None

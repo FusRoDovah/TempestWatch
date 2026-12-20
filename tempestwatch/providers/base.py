@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from tempestwatch.core.models import Meta
+from tempestwatch.core.models import Credits, Meta, Person
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,37 @@ class Provider:
     def similar(self, kind: str, external_id: str) -> list[Meta]:
         """Recommendations that belong to a title, if the service has any."""
         return []
+
+    def credits(self, kind: str, external_id: str) -> Credits:
+        """Characters, actors and voice actors, and the people who made the title."""
+        return Credits()
+
+
+# The jobs that say most about a title come first, the others keep the order of the service.
+FIRST_JOBS = ("original creator", "creator", "original story", "story & art", "story", "author", "art", "novel", "director",
+              "series composition", "screenplay", "writer", "script", "characters", "character design", "music",
+              "original music composer", "executive producer", "producer", "director of photography", "editor")
+
+
+def staff(pairs: list[tuple[str, str, str | None]], most: int = 40) -> list[Person]:
+    """People from (name, job, picture), with all jobs of one person in one entry."""
+    people: dict[str, Person] = {}
+    for name, job, image in pairs:
+        name, job = (name or "").strip(), (job or "").strip()
+        if not name or not job:
+            continue
+        if name in people:
+            known = people[name]
+            if job.casefold() not in known.job.casefold().split(", "):
+                known.job = f"{known.job}, {job}"
+            known.image = known.image or image
+        else:
+            people[name] = Person(name, job, image)
+
+    def rank(person: Person) -> int:
+        jobs = [job.split(" (")[0].strip().casefold() for job in person.job.split(", ")]
+        return min((FIRST_JOBS.index(job) for job in jobs if job in FIRST_JOBS), default=len(FIRST_JOBS))
+    return sorted(people.values(), key=rank)[:most]
 
 
 def plain_text(text: str | None) -> str:

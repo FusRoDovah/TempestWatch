@@ -9,10 +9,11 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from collections.abc import Iterator
 from typing import Any
 
 from tempestwatch.core.errors import AppError, OfflineError, RateLimited
-from tempestwatch.core.models import KINDS, Meta, check_kind, check_text, today
+from tempestwatch.core.models import KINDS, Credits, Meta, check_kind, check_text, today
 from tempestwatch.providers.base import Provider
 from tempestwatch.providers.kitsu import Kitsu
 from tempestwatch.services.library import Library
@@ -171,15 +172,49 @@ class Metadata:
 
     def _source(self, title_id: str) -> tuple[Provider, str, str] | None:
         """The service to ask about a title: the one it came from, or another that knows it."""
+        return next(self._sources(title_id), None)
+
+    def _sources(self, title_id: str) -> Iterator[tuple[Provider, str, str]]:
         title = self._db.row("SELECT kind, source FROM titles WHERE id = ?", title_id)
         ids = {row["provider"]: row["external_id"] for row in self._db.rows(
             "SELECT provider, external_id FROM external_ids WHERE title_id = ?", title_id)}
-        order = [title["source"], self.provider(title["kind"]).id, *self.providers]
+        order = dict.fromkeys([title["source"], self.provider(title["kind"]).id, *self.providers])
         for name in order:
             provider = self.providers.get(name)
             if provider and name in ids and title["kind"] in provider.kinds and provider.ready():
-                return provider, title["kind"], ids[name]
+                yield provider, title["kind"], ids[name]
+
+    def credits(self, title_id: str | None = None, provider: str | None = None, kind: str | None = None,
+                external_id: str | None = None) -> dict[str, Any] | None:
+        """Cast and staff of a title of the library, or of one from a service. None if no service knows them.
+
+        Services do not know the people of every title, so the next one that knows the title is asked then."""
+        if not title_id:
+            if not str(external_id).isdigit():
+                raise AppError("Unknown title")
+            return self._credits(self._named(provider or "", check_kind(kind)), check_kind(kind), str(external_id))
+        for service, kind, external_id in self._sources(title_id):
+            found = self._credits(service, kind, external_id)
+            if found and (found["cast"] or found["staff"]):
+                return found
         return None
+
+    def _credits(self, service: Provider, kind: str, external_id: str) -> dict[str, Any] | None:
+        key = f"credits:{service.id}:{kind}:{external_id}"
+        row = self._db.row("SELECT body, at FROM cache WHERE key = ?", key)
+        # People change seldom. The cache is kept for 30 days, so they are asked again after a week.
+        if (not row or time.time() - row["at"] > 7 * 24 * HOUR) and self._settings.get("online"):
+            try:
+                found = service.credits(kind, external_id)
+            except (OfflineError, RateLimited):
+                if not row:
+                    raise
+            else:
+                self._db.run("INSERT OR REPLACE INTO cache VALUES (?, ?, ?)", key, json.dumps(found.plain(), ensure_ascii=False), time.time())
+                return {**found.plain(), "service": service.name}
+        if not row:
+            return None
+        return {**Credits.load(json.loads(row["body"])).plain(), "service": service.name}
 
     def refresh(self, title_id: str) -> None:
         self._online()

@@ -11,8 +11,8 @@ from datetime import date
 from typing import Any
 
 from tempestwatch.core.errors import AppError
-from tempestwatch.core.models import Episode, Meta, Relation, from_unix, genre
-from tempestwatch.providers.base import Provider, Section, plain_text, whole
+from tempestwatch.core.models import Credits, Episode, Meta, Relation, Role, Voice, from_unix, genre
+from tempestwatch.providers.base import Provider, Section, plain_text, staff, whole
 from tempestwatch.providers.http import Client, ServiceError
 
 URL = "https://graphql.anilist.co"
@@ -109,6 +109,21 @@ class AniList(Provider):
             meta.episodes = [Episode(1, row["episode"], "", (from_unix(row["airingAt"]) or "")[:10] or None, meta.runtime)
                              for row in (reply.get("airingSchedule") or {}).get("nodes") or []]
         return meta
+
+    def credits(self, kind: str, external_id: str) -> Credits:
+        reply = self._api.ask(
+            """query ($id: Int) { Media(id: $id) {
+                characters(sort: [ROLE, RELEVANCE, ID], perPage: 40) { edges { role node { name { full } image { large } }
+                  voiceActorRoles(sort: [RELEVANCE]) { voiceActor { name { full } languageV2 image { large } } } } }
+                staff(sort: [RELEVANCE, ID], perPage: 50) { edges { role node { name { full } image { large } } } } } }""",
+            {"id": int(external_id)})["Media"]
+        cast = [Role(edge["node"]["name"]["full"], edge["role"] == "MAIN", (edge["node"].get("image") or {}).get("large"),
+                     [Voice(actor["name"]["full"], actor.get("languageV2") or "", (actor.get("image") or {}).get("large"))
+                      for actor in (part.get("voiceActor") for part in edge.get("voiceActorRoles") or []) if actor])
+                for edge in (reply.get("characters") or {}).get("edges") or [] if (edge.get("node") or {}).get("name")]
+        people = [(edge["node"]["name"]["full"], edge.get("role") or "", (edge["node"].get("image") or {}).get("large"))
+                  for edge in (reply.get("staff") or {}).get("edges") or [] if (edge.get("node") or {}).get("name")]
+        return Credits(cast, staff(people))
 
     def similar(self, kind: str, external_id: str) -> list[Meta]:
         reply = self._api.ask(

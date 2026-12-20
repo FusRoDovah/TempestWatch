@@ -10,8 +10,8 @@ from collections.abc import Callable
 from typing import Any
 
 from tempestwatch.core.errors import AppError
-from tempestwatch.core.models import Meta, genre
-from tempestwatch.providers.base import Provider, Section, whole, year_of
+from tempestwatch.core.models import Credits, Meta, Role, Voice, genre
+from tempestwatch.providers.base import Provider, Section, staff, whole, year_of
 from tempestwatch.providers.http import Client, ServiceError
 
 ROOT = "https://api.themoviedb.org/3"
@@ -21,6 +21,9 @@ _STATUS = {"Released": "finished", "Canceled": "canceled", "Rumored": "upcoming"
 _GENRES = {28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime", 99: "Documentary", 18: "Drama",
            10751: "Family", 14: "Fantasy", 36: "History", 27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance",
            878: "Sci-Fi", 10770: "TV Movie", 53: "Thriller", 10752: "War", 37: "Western"}
+
+JOBS = {"Director", "Screenplay", "Writer", "Story", "Novel", "Author", "Characters", "Original Music Composer", "Producer",
+        "Executive Producer", "Director of Photography", "Editor", "Casting", "Production Design"}
 
 
 class TMDB(Provider):
@@ -92,6 +95,16 @@ class TMDB(Provider):
         if row.get("imdb_id"):
             meta.ids["imdb"] = row["imdb_id"]
         return meta
+
+    def credits(self, kind: str, external_id: str) -> Credits:
+        row = self._get(f"movie/{int(external_id)}/credits")
+        picture = lambda path: f"{IMAGES}/w185{path}" if path else None  # noqa: E731
+        cast = sorted(row.get("cast") or [], key=lambda one: one.get("order", 999))[:40]
+        return Credits(
+            [Role(one.get("character") or "", at < 6, None, [Voice(one["name"], "", picture(one.get("profile_path")))])
+             for at, one in enumerate(cast) if one.get("name")],
+            staff([(one.get("name") or "", one.get("job") or "", picture(one.get("profile_path"))) for one in row.get("crew") or []
+                   if one.get("job") in JOBS]))
 
     def _many(self, reply: dict[str, Any]) -> list[Meta]:
         return [self._meta(row) for row in reply.get("results", []) if not row.get("adult")]
