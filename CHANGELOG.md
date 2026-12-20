@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1
+
+**Fixed**
+
+- 1.4.0 contained an unfinished part of the coming sync with TempestPlayer by mistake. It is taken out again until it is
+  ready. Your library is not affected.
+
 ## 1.4.0
 
 **New**

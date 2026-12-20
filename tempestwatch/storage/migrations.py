@@ -126,6 +126,7 @@ STEPS: list[str] = [
         PRIMARY KEY (title_id, spot)
     );
     """,
+    # Came out with 1.4.0 before the sync with TempestPlayer was finished, and stays for the libraries it updated.
     """
     -- What was watched in TempestPlayer, but belongs to no title of the library yet. Waits for the user.
     CREATE TABLE player_waiting (
