@@ -104,4 +104,18 @@ STEPS: list[str] = [
     );
     CREATE TABLE cache (key TEXT PRIMARY KEY, body TEXT NOT NULL, at REAL NOT NULL);
     """,
+    """
+    -- Videos in the folders of the user. They can be found again at any time, so this is not part of a backup.
+    CREATE TABLE video_files (
+        path TEXT PRIMARY KEY, size INTEGER NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('film', 'episode', 'other')),
+        title TEXT NOT NULL, key TEXT NOT NULL, year INTEGER,
+        season INTEGER NOT NULL, first INTEGER NOT NULL, last INTEGER NOT NULL
+    );
+    -- Files that the user chose for a title. Empty: the title has none.
+    CREATE TABLE video_links (
+        title_id TEXT PRIMARY KEY REFERENCES titles ON DELETE CASCADE,
+        files TEXT NOT NULL, shift INTEGER NOT NULL DEFAULT 0
+    );
+    """,
 ]

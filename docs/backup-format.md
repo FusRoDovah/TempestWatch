@@ -28,6 +28,7 @@ unknown columns, and damaged links between the tables, before anything is change
 | `history` | Watched episodes, read chapters and viewings. `at` is empty if the time is not known |
 | `lists`, `list_items` | Collections and their order |
 | `sync_links` | The state of both sides after the last sync |
+| `video_links` | Video files that you chose for a title, by their name without the folder |
 | `settings` | Settings |
 
-Not included: keys and accounts, downloaded covers (they are loaded again), your own cover files, and cached answers of the services.
+Not included: keys and accounts, downloaded covers (they are loaded again), your own cover files, video folders, and cached answers of the services.

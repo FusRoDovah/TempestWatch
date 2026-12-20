@@ -20,6 +20,7 @@ From source, with Python 3.12 or newer: start `TempestWatch.bat`.
 - Discover: what is popular, new and coming up. Recommendations from your own genres and ratings
 - A dashboard with sections that you switch on, off and arrange
 - Statistics. Counted numbers and estimates are marked as such
+- [Play your own video files](#video-files), for example with TempestPlayer
 - [Sync with AniList](#anilist), and [import and export](#import-and-export)
 
 ## Where the data comes from
@@ -59,6 +60,24 @@ AniList is free for non-commercial use, but its [terms](https://docs.anilist.co/
 for trackers that compete with it. This is why TempestWatch contacts AniList only for your own account, or when you import a
 public list, and takes its normal anime and manga data from Kitsu.
 
+## Video files
+
+In the settings, under “Video Files”, choose the folders with your videos. TempestWatch recognises episodes and movies by their
+names, with the same rules as TempestPlayer:
+
+- `Show S01E02 - Title.mkv`, `Show 1x02.mkv`, `[Group] Show - 02.mkv`, `Show/Season 1/02 - Title.mkv`
+- `Movie (1927).mkv`, or a video in a folder named `Movies` or `Films`
+
+Titles of your library with files get a play button. It opens the program you choose, such as `TempestPlayer.exe` or any other player
+that takes a file, or else the one that Windows uses. Only names that are the same count as a match. For everything else, open the
+title and use “More actions”, “Choose video files”. There you can also say that the files count on from an earlier season.
+
+- Files are only read. Nothing is renamed, moved or uploaded.
+- The folders are looked through at the start and every 10 minutes. Files of a drive that is not connected stay known.
+- Players do not report what you watched. When you come back after at least three minutes, TempestWatch asks whether to mark the
+  episode. TempestPlayer can add finished anime episodes to AniList itself, and the AniList sync then brings them here.
+- Folders and player are stored in `videos.json` on this computer and are not part of a backup.
+
 ## Import and export
 
 On the page “Settings”. You see what a file contains before anything is changed.
@@ -78,6 +97,7 @@ Everything is in `%LOCALAPPDATA%\TempestWatch`:
 | `library.db` | The library, an SQLite database |
 | `covers` | Downloaded covers and your own |
 | `backups` | Safety copies, made daily and before every sync, import and update of the database |
+| `videos.json` | Your video folders and the player |
 | `keys.dat` | Keys and accounts, encrypted by Windows for your user account |
 | `tempestwatch.log` | Problems, for bug reports |
 
@@ -89,7 +109,7 @@ entries go to AniList if you connect it. “Settings”, “Privacy” switches 
 - Live sync with MyAnimeList and other list services
 - Sync between several computers
 - Notifications about new episodes
-- Connections to TempestPlayer, TempestDL, TempestRead and TempestHome
+- Connections to TempestRead and TempestHome, and progress that comes directly from TempestPlayer
 - Languages other than English
 
 ## Development

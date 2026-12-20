@@ -29,6 +29,7 @@ from tempestwatch.services.lists import Lists
 from tempestwatch.services.metadata import Metadata
 from tempestwatch.services.settings import Settings
 from tempestwatch.services.stats import Stats
+from tempestwatch.services.videos import Videos
 from tempestwatch.storage.database import Database
 from tempestwatch.sync.account import AniListAccount
 from tempestwatch.sync.engine import Plan, SyncEngine
@@ -36,6 +37,7 @@ from tempestwatch.sync.login import CLIENT_ID, Login
 from tempestwatch.system.secrets import Secrets
 
 log = logging.getLogger(__name__)
+LOOK_EVERY = 600  # seconds between two looks into the video folders
 WAKE_EVERY = 1800  # seconds between two rounds of background work
 AUTO_SYNC_DELAY = 20
 AUTO_SYNC_EVERY = 1800
@@ -43,7 +45,8 @@ AUTO_SYNC_EVERY = 1800
 
 class Api:
     def __init__(self, folder: Path, save_file: Callable[[str], str | None] | None = None,
-                 open_url: Callable[[str], Any] = webbrowser.open) -> None:
+                 open_url: Callable[[str], Any] = webbrowser.open,
+                 choose: Callable[[str], str | None] | None = None) -> None:
         self._folder = folder
         self._db = Database(folder / "library.db")
         self._settings = Settings(self._db)
@@ -52,6 +55,8 @@ class Api:
         self._lists = Lists(self._db)
         self._stats = Stats(self._db, self._library)
         self._backup = Backup(self._db, self._library)
+        self._videos = Videos(self._db, self._library, folder / "videos.json")
+        self._choose = choose
         self._covers = Covers(self._db, self._library, folder / "covers")
         api = AniListApi()
         self._account = AniListAccount(api, self._secrets)
@@ -69,6 +74,7 @@ class Api:
         self._stop = threading.Event()
         self._cancel = threading.Event()
         self._wake = threading.Event()
+        self._look = threading.Event()
         self._sync_timer: threading.Timer | None = None
         self._version = 0  # grows when background work changed the library
         self._library.on_change(self._library_changed)
@@ -81,8 +87,20 @@ class Api:
         self._db.daily_snapshot()
         self._metadata.clean_cache()
         threading.Thread(target=self._background, daemon=True, name="background").start()
+        threading.Thread(target=self._look_for_videos, daemon=True, name="videos").start()
         if self._settings.get("sync_auto"):
             self._schedule_sync(5)
+
+    def _look_for_videos(self) -> None:
+        while not self._stop.is_set():
+            self._look.clear()
+            try:
+                self._version += self._videos.scan(self._stop)
+            except Exception:
+                if self._stop.is_set():
+                    return  # the library was closed in the middle of it
+                log.exception("Looking for videos failed")
+            self._look.wait(LOOK_EVERY)
 
     def _background(self) -> None:
         while not self._stop.is_set():
@@ -130,6 +148,7 @@ class Api:
         self._stop.set()
         self._cancel.set()
         self._wake.set()
+        self._look.set()
         self._login.cancel()
         if self._sync_timer:
             self._sync_timer.cancel()
@@ -401,6 +420,55 @@ class Api:
             raise AppError("This preview is outdated. Please look again.")
         self._plan = None
         return self._run_job("sync", lambda: self._sync.apply(plan, self._report, self._cancel))
+
+    # Video files on this computer
+
+    def videos(self) -> dict[str, Any]:
+        return self._videos.state()
+
+    def playable(self) -> dict[str, list[str]]:
+        return self._videos.playable()
+
+    def title_videos(self, title_id: str) -> dict[str, Any]:
+        return self._videos.details(title_id)
+
+    def add_video_folder(self) -> dict[str, Any]:
+        if folder := self._ask_for("folder"):
+            self._videos.add_folder(folder)
+            self._look.set()
+        return self._videos.state()
+
+    def remove_video_folder(self, path: str) -> dict[str, Any]:
+        self._videos.remove_folder(path)
+        self._version += 1
+        return self._videos.state()
+
+    def choose_player(self) -> dict[str, Any]:
+        if program := self._ask_for("program"):
+            self._videos.set_player(program)
+        return self._videos.state()
+
+    def windows_player(self) -> dict[str, Any]:
+        self._videos.set_player(None)
+        return self._videos.state()
+
+    def look_for_videos(self) -> None:
+        self._look.set()
+
+    def link_videos(self, title_id: str, files: str | None, shift: int = 0) -> None:
+        self._videos.link(title_id, files, shift)
+
+    def unlink_videos(self, title_id: str) -> None:
+        self._videos.unlink(title_id)
+
+    def play(self, title_id: str, spot: str) -> str:
+        return self._videos.play(title_id, spot)
+
+    def _ask_for(self, what: str) -> str | None:
+        """Paths come only from a window of Windows, never from the page."""
+        if not self._choose:
+            raise AppError("This works only in the window of TempestWatch")
+        return self._choose(what)
 
     # Import, export, backup
 

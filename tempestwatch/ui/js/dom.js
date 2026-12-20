@@ -64,7 +64,7 @@ export function backdrop(title) {
 // Messages
 
 let timer = 0;
-export function toast(text, { failed = false, action = null, run = null } = {}) {
+export function toast(text, { failed = false, action = null, run = null, time = null } = {}) {
   const box = document.getElementById('toast');
   box.className = failed ? 'failed' : '';
   box.replaceChildren(icon(failed ? 'error' : 'check_circle'), h('span', {}, text),
@@ -73,7 +73,7 @@ export function toast(text, { failed = false, action = null, run = null } = {}) 
   // A message behind an open dialog would not be visible.
   ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append(box);
   clearTimeout(timer);
-  timer = setTimeout(() => { box.hidden = true; }, failed || action ? 8000 : 3500);
+  timer = setTimeout(() => { box.hidden = true; }, time ?? (failed || action ? 8000 : 3500));
 }
 
 /** Run something and show its problem. Returns undefined if it failed. */

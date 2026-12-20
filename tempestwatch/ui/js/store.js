@@ -4,7 +4,7 @@ import { call } from './api.js';
 import { attempt, toast } from './dom.js';
 import { KINDS, statusName } from './format.js';
 
-export const store = { cards: new Map(), settings: {}, providers: [], account: null, version: '' };
+export const store = { cards: new Map(), files: new Map(), settings: {}, providers: [], account: null, version: '' };
 const listeners = new Set();
 
 export const onChange = (listener) => listeners.add(listener);
@@ -19,7 +19,9 @@ export async function load() {
 }
 
 export async function reload() {
-  store.cards = new Map((await call('library')).map((card) => [card.id, card]));
+  const [library, files] = await Promise.all([call('library'), call('playable')]);
+  store.cards = new Map(library.map((card) => [card.id, card]));
+  store.files = new Map(Object.entries(files).map(([id, spots]) => [id, new Set(spots)]));
   changed();
 }
 
@@ -83,3 +85,40 @@ export async function quickAdd(found, status = null) {
   put(added.card);
   return added.id;
 }
+
+// Video files. A spot is "3" for an episode of an anime, "2:3" with the season of a show, and "1" for a movie.
+
+export const spotName = (spot) => (spot.includes(':') ? `S${spot.split(':')[0]} E${spot.split(':')[1]}` : `Ep ${spot}`);
+
+/** What would be watched next, if there is a file for it. */
+export function nextFile(card) {
+  const spot = card.kind === 'movie' ? '1' : card.kind === 'tv' ? card.next_episode && `${card.next_episode.season}:${card.next_episode.number}` : `${card.progress + 1}`;
+  return store.files.get(card.id)?.has(spot) ? spot : null;
+}
+
+let playing = null;
+export async function play(card, spot) {
+  const player = await attempt(() => call('play', { title_id: card.id, spot }));
+  if (player === undefined) return;
+  playing = { id: card.id, spot, at: Date.now(), progress: card.progress };
+  toast(`${card.kind === 'movie' ? card.name : `${card.name} · ${spotName(spot)}`} opens${player ? ` in ${player}` : ''}`);
+}
+
+async function watched({ id, spot }) {
+  const [season, number] = spot.split(':').map(Number);
+  const card = store.cards.get(id);
+  if (card.kind === 'movie') return watchMovie(card);
+  const found = await attempt(() => (card.kind === 'tv' ? call('mark_episodes', { title_id: id, season, number, watched: true })
+    : call('update', { title_id: id, changes: { progress: season } })));
+  return found && put(found);
+}
+
+/** Players do not say whether an episode was finished, so ask when the user comes back after a while. */
+addEventListener('focus', () => {
+  const last = playing;
+  const card = last && store.cards.get(last.id);
+  if (!last || Date.now() - last.at < 180000) return;
+  playing = null;
+  if (!card || card.progress !== last.progress) return; // already marked, for example by the sync with AniList
+  toast(`Finished ${card.kind === 'movie' ? card.name : `${card.name} ${spotName(last.spot)}`}?`, { action: 'Mark as watched', run: () => watched(last), time: 30000 });
+});

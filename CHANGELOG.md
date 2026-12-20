@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+
+**New**
+
+- Play the videos on your computer: choose their folders in the settings under “Video Files”. Anime, shows and movies of your
+  library then get a play button for the next episode, also on the dashboard and for every episode in the checklist
+- Choose the program that plays, for example TempestPlayer. Without a choice, Windows opens its usual player
+- When you come back after an episode, TempestWatch asks whether to mark it as watched
+- Files with other names, or with numbers that count on from an earlier season, can be chosen by hand: “More actions”,
+  “Choose video files”
+
+Your files are only read, never changed. The library is updated at the first start. A safety copy is made before.
+
 ## 1.1.1
 
 **Fixed**

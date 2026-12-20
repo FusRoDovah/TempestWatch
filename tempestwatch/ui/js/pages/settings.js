@@ -4,9 +4,11 @@ import { call, fileData } from '../api.js';
 import { attempt, button, confirm, dialog, h, icon, loading, notice, select, toast, toggle } from '../dom.js';
 import { KINDS, SORTS, number, plural, size } from '../format.js';
 import { cards, load, setting, store } from '../store.js';
+import { videoPanel } from './videos.js';
 
 export function settings(view) {
   let storage = null;
+  const videos = videoPanel(view);
 
   const picker = h('input', { type: 'file', accept: '.json,.xml,.gz', onchange: async () => {
     const [file] = picker.files;
@@ -90,6 +92,7 @@ export function settings(view) {
       panel('Dashboard', 'Sections and their order are set on the dashboard itself.', h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/dashboard' }, icon('dashboard'), 'Open the dashboard'))),
       panel('Metadata and Sync', 'Services, keys, refresh and AniList are on their own page.', h('div', { class: 'grid-2' }, pick('Country for TV schedules', 'country', [['US', 'United States'], ['GB', 'United Kingdom'], ['DE', 'Germany'], ['FR', 'France'], ['CA', 'Canada'], ['AU', 'Australia'], ['JP', 'Japan'], ['KR', 'South Korea'], ['ES', 'Spain'], ['IT', 'Italy'], ['NL', 'Netherlands'], ['SE', 'Sweden'], ['BR', 'Brazil']]),
         h('a', { class: 'row tight', href: '#/providers' }, h('span', { class: 'grow' }, 'Providers and AniList sync'), icon('chevron_right')))),
+      videos,
       panel('Privacy', 'Your library, notes and history stay on this computer. Only search words and the titles you look up go to the services, and list entries go to AniList if you connect it.',
         flip('Connect to metadata services', 'Switch this off to use TempestWatch completely offline', 'online')),
       panel('Import and Export', 'JSON contains everything and can be restored. CSV is for spreadsheets. MyAnimeList files work in both directions.', h('div', { class: 'actions', style: 'flex-wrap: wrap' },

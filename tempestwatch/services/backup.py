@@ -17,8 +17,8 @@ from tempestwatch.storage.database import Database
 FORMAT = 1
 # In an order that satisfies the links between the tables.
 TABLES = ("titles", "title_names", "title_genres", "external_ids", "episodes", "relations", "entries", "history",
-          "lists", "list_items", "sync_links", "settings")
-OF_TITLE = ("title_names", "title_genres", "external_ids", "episodes", "relations", "entries", "history")
+          "lists", "list_items", "sync_links", "video_links", "settings")
+OF_TITLE = ("title_names", "title_genres", "external_ids", "episodes", "relations", "entries", "history", "video_links")
 
 
 class Backup:

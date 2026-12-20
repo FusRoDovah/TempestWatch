@@ -2,7 +2,7 @@
 
 import { button, chip, cover, h, icon, iconButton, menu } from './dom.js';
 import { KINDS, percent, progressText, score, statusName, statusesOf } from './format.js';
-import { quickAdd, remove, step, store, update, watchMovie } from './store.js';
+import { nextFile, play, quickAdd, remove, spotName, step, store, update, watchMovie } from './store.js';
 
 export const titleLink = (card) => `#/title/${card.id}`;
 const foundLink = (found, card) => (card ? titleLink(card) : `#/preview/${found.provider}/${found.kind}/${found.external_id}`);
@@ -21,11 +21,21 @@ export function nextButton(card, small = true) {
   return button(card.progress ? 'Resume' : 'Start', () => update(card.id, { status: 'current' }), own);
 }
 
+/** Plays the next episode or the movie, if its file is on this computer. */
+export function playButton(card, small = true) {
+  const spot = card.status === 'completed' && card.kind !== 'movie' ? null : nextFile(card);
+  const text = card.kind === 'movie' ? 'Play' : spot && `Play ${spotName(spot)}`;
+  if (!spot) return null;
+  return small ? iconButton('play_circle', card.kind === 'movie' ? `Play ${card.name}` : `${text} of ${card.name}`, () => play(card, spot), 'plain')
+    : button(text, () => play(card, spot), { symbol: 'play_circle' });
+}
+
 const STATUS_ICONS = { current: 'play_circle', completed: 'check_circle', planned: 'bookmark', paused: 'schedule', dropped: 'close' };
 
 export function titleMenu(anchor, card) {
   menu(anchor, [
     ['open_in_new', 'Open', () => { location.hash = titleLink(card); }],
+    nextFile(card) && card.status !== 'completed' && ['play_circle', card.kind === 'movie' ? 'Play' : `Play ${spotName(nextFile(card))}`, () => play(card, nextFile(card))],
     ...statusesOf(card.kind).filter((status) => status !== card.status).map((status) =>
       [STATUS_ICONS[status], statusName(card.kind, status), () => update(card.id, { status })]),
     card.kind !== 'movie' && card.progress > 0 && ['remove', `One ${KINDS[card.kind].unit} less`, () => step(card, -1)],
@@ -66,7 +76,7 @@ export function titleRow(card, ...end) {
       h('a', { class: 'title one-line', href: titleLink(card), title: card.name }, card.name),
       h('span', { class: `mono one-line ${{ manga: 'violet', tv: 'good' }[card.kind] ?? 'accent'}` },
         [progressText(card), done !== null && `${done}%`].filter(Boolean).join(' · '))),
-    ...(end.length ? end : [nextButton(card) ?? '']));
+    ...(end.length ? end : [playButton(card) ?? '', nextButton(card) ?? '']));
 }
 
 /** A table of titles. `actions(card, index)` replaces the usual buttons at the end. */

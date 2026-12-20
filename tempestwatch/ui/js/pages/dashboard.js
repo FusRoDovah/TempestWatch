@@ -4,7 +4,7 @@ import { call } from '../api.js';
 import { backdrop, button, cover, dialog, empty, h, icon, iconButton, loading } from '../dom.js';
 import { KINDS, plural, progressText, score, soon, sorted } from '../format.js';
 import { addManual } from './editor.js';
-import { bar, foundCard, nextButton, searchPill, titleCard, titleLink, titleRow } from '../parts.js';
+import { bar, foundCard, nextButton, playButton, searchPill, titleCard, titleLink, titleRow } from '../parts.js';
 import { setting, store, visible } from '../store.js';
 import { activityChart } from './charts.js';
 
@@ -41,7 +41,7 @@ export function dashboard(view) {
               h('a', { href: titleLink(first) }, h('h2', { class: 'two-lines' }, first.name)),
               h('p', { class: 'mono soft' }, [progressText(first), score(first.rating) && `${score(first.rating)} ★`, first.studio].filter(Boolean).join(' · ')),
               bar(first))),
-          nextButton(first, false)))
+          h('div', { class: 'actions' }, playButton(first, false), nextButton(first, false))))
         : h('article', { class: 'panel span-8' }, empty('auto_awesome', store.cards.size ? 'Nothing in progress. Start a title from your lists.' : 'Your library is empty. Search for a title, or bring your list from AniList or MyAnimeList.',
           h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: '#/search' }, 'Search'), h('a', { class: 'btn', href: '#/providers' }, 'AniList'), h('a', { class: 'btn', href: '#/settings' }, 'Import')))),
       h('div', { class: 'grid-2 span-4' },

@@ -4,8 +4,9 @@ import { call, fileData } from '../api.js';
 import { attempt, backdrop, button, chip, confirm, cover, h, icon, iconButton, labelled, loading, menu, toast } from '../dom.js';
 import { KINDS, ago, day, duration, number, percent, plural, releaseName, score, soon, statusName, statusesOf, total } from '../format.js';
 import { editTitle, findMetadata } from './editor.js';
-import { bar } from '../parts.js';
-import { put, remove, store, update } from '../store.js';
+import { bar, playButton } from '../parts.js';
+import { chooseFiles } from './videos.js';
+import { play, put, remove, store, update } from '../store.js';
 
 export function title(view) {
   const [id] = view.parts;
@@ -47,7 +48,7 @@ export function title(view) {
       h('div', { class: 'left' }, cover(item, 'poster'), h('div', { class: 'info' },
         h('span', { class: 'mono accent' }, top.toUpperCase()), h('h1', {}, item.name),
         item.description && h('p', { class: 'description short soft' }, item.description))),
-      h('div', { class: 'actions' }, item.rating && h('span', { class: 'pill warm mono' }, `${score(item.rating)} ★`),
+      h('div', { class: 'actions' }, playButton({ ...item, ...store.cards.get(id) }, false), item.rating && h('span', { class: 'pill warm mono' }, `${score(item.rating)} ★`),
         h('span', { class: `pill mono status ${item.status}` }, statusName(item.kind, item.status).toUpperCase()))));
   }
 
@@ -122,11 +123,14 @@ export function title(view) {
         const next = item.next_episode?.season === season && item.next_episode?.number === episode.number;
         const later = episode.air_date && episode.air_date > today;
         const text = episode.watched ? `WATCHED${episode.at ? ` ${day(episode.at).toUpperCase()}` : ''}` : later ? soon(episode.air_date).toUpperCase() : next ? 'UP NEXT' : day(episode.air_date)?.toUpperCase();
-        return h('button', { type: 'button', class: `row tight episode ${episode.watched ? 'seen' : next ? 'next' : ''}`, 'aria-pressed': String(Boolean(episode.watched)), onclick: () => act('mark_episodes', { title_id: id, season, number: episode.number, watched: !episode.watched }) },
+        return playable(`${season}:${episode.number}`, h('button', { type: 'button', class: `row tight episode ${episode.watched ? 'seen' : next ? 'next' : ''}`, 'aria-pressed': String(Boolean(episode.watched)), onclick: () => act('mark_episodes', { title_id: id, season, number: episode.number, watched: !episode.watched }) },
           h('span', { class: 'grow' }, h('span', { class: `mono one-line ${episode.watched ? 'good' : next ? 'accent' : 'faint'}` }, [`EP ${episode.number}`, text].filter(Boolean).join(' · ')), h('span', { class: 'title one-line' }, episode.name || `Episode ${episode.number}`)),
-          icon(episode.watched ? 'check_circle' : later ? 'schedule' : next ? 'play_circle' : 'radio_button_unchecked', `big ${episode.watched ? 'full good' : next ? 'accent' : 'faint'}`));
+          icon(episode.watched ? 'check_circle' : later ? 'schedule' : next ? 'play_circle' : 'radio_button_unchecked', `big ${episode.watched ? 'full good' : next ? 'accent' : 'faint'}`)));
       })));
   }
+
+  const playable = (spot, row) => (store.files.get(id)?.has(spot)
+    ? h('div', { class: 'with-play' }, row, iconButton('play_circle', `Play episode ${spot.split(':').at(-1)}`, () => play(item, spot), 'plain')) : row);
 
   /** Anime is counted, so the list shows the episodes around the current one. */
   function animeEpisodes() {
@@ -144,9 +148,9 @@ export function title(view) {
         const later = (item.next_unit && number_ >= item.next_unit && item.release_status !== 'finished') || (episode?.air_date > now);
         const next = number_ === item.progress + 1 && !later;
         const when = number_ === item.next_unit && item.next_at ? soon(item.next_at).toUpperCase() : 'SCHEDULED';
-        return h('button', { type: 'button', class: `row tight episode ${seen ? 'seen' : next ? 'next' : ''}`, 'aria-pressed': String(seen), title: seen ? `Set progress to ${number_ - 1}` : `Set progress to ${number_}`, onclick: () => save({ progress: seen ? number_ - 1 : number_ }) },
+        return playable(String(number_), h('button', { type: 'button', class: `row tight episode ${seen ? 'seen' : next ? 'next' : ''}`, 'aria-pressed': String(seen), title: seen ? `Set progress to ${number_ - 1}` : `Set progress to ${number_}`, onclick: () => save({ progress: seen ? number_ - 1 : number_ }) },
           h('span', { class: 'grow' }, h('span', { class: `mono one-line ${seen ? 'good' : next ? 'accent' : 'faint'}` }, `EP ${number_}${seen ? ' · WATCHED' : next ? ' · UP NEXT' : later ? ` · ${when}` : ''}`), h('span', { class: 'title one-line' }, episode?.name || `Episode ${number_}`)),
-          icon(seen ? 'check_circle' : later ? 'schedule' : next ? 'play_circle' : 'radio_button_unchecked', `big ${seen ? 'full good' : next ? 'accent' : 'faint'}`));
+          icon(seen ? 'check_circle' : later ? 'schedule' : next ? 'play_circle' : 'radio_button_unchecked', `big ${seen ? 'full good' : next ? 'accent' : 'faint'}`)));
       })),
       (whole || to - from + 1 < last) && button(whole ? 'Show fewer' : `Show all ${last} episodes`, () => { whole = !whole; draw(); }, { style: 'small' }));
   }
@@ -202,6 +206,7 @@ export function title(view) {
       ['add_photo_alternate', 'Use own cover', () => picker.click()],
       item.edited.includes('cover_file') && ['undo', 'Use original cover', async () => { if (await attempt(() => call('set_cover', { title_id: id, data: null }))) await reloadCard(); }],
       item.source !== 'manual' && ['refresh', 'Refresh metadata', async () => { if (await attempt(() => call('refresh', { title_id: id }))) { toast('Metadata is up to date'); await reloadCard(); } }],
+      item.kind !== 'manga' && ['folder_open', 'Choose video files', () => chooseFiles(item)],
       ['link', 'Find metadata', () => findMetadata(item, reloadCard)],
       item.page_url?.startsWith('https://') && ['open_in_new', 'Open at the service', () => attempt(() => call('open_link', { url: item.page_url }))],
       ['delete', 'Remove from library', async () => {

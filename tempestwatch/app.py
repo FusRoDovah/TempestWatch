@@ -51,8 +51,15 @@ def main() -> None:
         chosen = window.create_file_dialog(webview.FileDialog.SAVE, save_filename=name)
         return (chosen if isinstance(chosen, str) else chosen[0]) if chosen else None
 
+    def choose(what: str) -> str | None:
+        if what == "folder":
+            chosen = window.create_file_dialog(webview.FileDialog.FOLDER)
+        else:
+            chosen = window.create_file_dialog(webview.FileDialog.OPEN, file_types=("Programs (*.exe)",))
+        return chosen[0] if chosen else None
+
     try:
-        api = Api(paths.data_dir(), save_file)
+        api = Api(paths.data_dir(), save_file, choose=choose)
     except AppError as problem:
         _message(str(problem))
         return
