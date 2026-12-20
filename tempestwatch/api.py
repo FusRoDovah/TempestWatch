@@ -32,7 +32,7 @@ from tempestwatch.services.stats import Stats
 from tempestwatch.storage.database import Database
 from tempestwatch.sync.account import AniListAccount
 from tempestwatch.sync.engine import Plan, SyncEngine
-from tempestwatch.sync.login import Login
+from tempestwatch.sync.login import CLIENT_ID, Login
 from tempestwatch.system.secrets import Secrets
 
 log = logging.getLogger(__name__)
@@ -352,15 +352,22 @@ class Api:
     # Account and synchronisation
 
     def account(self) -> dict[str, Any]:
-        return {"user": self._account.user(), "client_id": self._settings.note("anilist.client") or "",
+        return {"user": self._account.user(), "client_id": self._own_client(),
                 "redirect": self._login.address, "last": self._settings.note("sync.anilist"),
                 "linked": self._db.value("SELECT count(*) FROM sync_links WHERE service = 'anilist'")}
 
-    def start_login(self, client_id: str) -> None:
+    def _own_client(self) -> str:
+        """The client ID that the user entered, or nothing for the one of TempestWatch."""
+        own = self._settings.note("anilist.client") or ""
+        return "" if own == CLIENT_ID else own
+
+    def start_login(self, client_id: str = "") -> None:
+        """Open AniList in the browser. Without a client ID, the one of TempestWatch is used."""
         client_id = client_id.strip()
-        if not client_id.isdigit() or len(client_id) > 12:
+        if client_id and (not client_id.isascii() or not client_id.isdigit() or len(client_id) > 12):
             raise AppError("The client ID is a number")
         self._settings.set_note("anilist.client", client_id)
+        client_id = client_id or CLIENT_ID
         self._login.start()
         self._open_url(f"https://anilist.co/api/v2/oauth/authorize?client_id={client_id}&response_type=token")
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+**Better**
+
+- Connecting AniList is much simpler: choose “Connect AniList”, log in in your browser and allow the access. You no longer
+  have to register anything at AniList first. Your own client ID still works, under “Use your own client ID”
+- TempestWatch is now free software under the GNU General Public License, version 3
+
+Existing connections stay as they are. To update, close TempestWatch and replace its folder with the one from the ZIP file.
+Your library is stored somewhere else and is not touched.
+
 ## 1.0.0
 
 The first version of TempestWatch, a tracker for anime, manga, TV shows and movies. The library is stored on your own

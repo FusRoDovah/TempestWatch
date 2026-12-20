@@ -56,7 +56,8 @@ def main() -> None:
         "--distpath", str(dist), "--workpath", str(build), "--specpath", str(build)])
     folder = dist / APP_NAME
     copy_licenses(folder / "licenses")
-    shutil.copy2(ROOT / "README.md", folder / "README.md")
+    for name in ("LICENSE", "README.md"):
+        shutil.copy2(ROOT / name, folder / name)
     target = dist / f"{APP_NAME}-{__version__}-windows-x64"
     shutil.make_archive(str(target), "zip", dist, APP_NAME)
     print(f"{target}.zip: {target.with_name(target.name + '.zip').stat().st_size / 1e6:.0f} MB")

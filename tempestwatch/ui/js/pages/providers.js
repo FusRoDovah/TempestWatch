@@ -89,7 +89,7 @@ export function syncDialog(user = null) {
 }
 
 function connectDialog(account, done) {
-  const client = h('input', { class: 'field', inputmode: 'numeric', value: account.client_id, placeholder: 'for example 12345' });
+  const client = h('input', { class: 'field', inputmode: 'numeric', value: account.client_id, placeholder: 'The one of TempestWatch' });
   const token = h('input', { class: 'field', placeholder: 'Only if the browser could not come back by itself', autocomplete: 'off' });
   const state = h('div', {});
   let timer = 0;
@@ -97,17 +97,20 @@ function connectDialog(account, done) {
   const ready = (user, close) => { clearInterval(timer); store.account = user; close(); toast(`Connected as ${user}`); done(); };
   dialog('Connect AniList', (close) => ({
     content: [
-      h('p', { class: 'soft' }, 'AniList gives access only to registered programs, so you register your own copy once. It is free and takes a minute.'),
-      h('ol', { class: 'steps' },
-        h('li', {}, 'Open the ', h('a', { class: 'link', href: 'https://anilist.co/settings/developer' }, 'developer settings of AniList'), ' and choose “Create New Client”.'),
-        h('li', {}, 'Enter any name, for example your own tracker, and this redirect URL:', h('div', { class: 'actions', style: 'margin-top: 6px' }, address,
-          button('Copy', async () => { address.select(); try { await navigator.clipboard.writeText(account.redirect); } catch { document.execCommand('copy'); } toast('Copied'); }))),
-        h('li', {}, 'Enter the ID that AniList shows. The secret is not needed.')),
-      labelled('Client ID', client), state,
+      h('p', { class: 'soft' }, 'AniList opens in your browser. Log in there and allow the access for TempestWatch. Your password stays with AniList.'), state,
       h('details', {}, h('summary', {}, 'The browser did not come back?'), h('div', { class: 'stack', style: 'margin-top: 8px' }, h('p', { class: 'small soft' }, 'Copy the whole address of the last page and paste it here.'),
         h('div', { class: 'actions' }, token, button('Use', async () => { const user = await attempt(() => call('finish_login', { token: token.value })); if (user) ready(user, close); })))),
+      h('details', { open: Boolean(account.client_id) }, h('summary', {}, 'Use your own client ID'), h('div', { class: 'stack', style: 'margin-top: 8px' },
+        h('p', { class: 'small soft' }, 'Only needed if the normal way does not work. Leave the field empty to use the one of TempestWatch.'),
+        h('ol', { class: 'steps small' },
+          h('li', {}, 'Open the ', h('a', { class: 'link', href: 'https://anilist.co/settings/developer' }, 'developer settings of AniList'), ' and choose “Create New Client”.'),
+          h('li', {}, 'Enter any name and this redirect URL:', h('div', { class: 'actions', style: 'margin-top: 6px' }, address,
+            button('Copy', async () => { address.select(); try { await navigator.clipboard.writeText(account.redirect); } catch { document.execCommand('copy'); } toast('Copied'); }))),
+          h('li', {}, 'Enter the ID that AniList shows. The secret is not needed.')),
+        labelled('Client ID', client))),
     ],
     end: [button('Cancel', close), button('Open AniList', async () => {
+      state.replaceChildren();
       if (!await attempt(async () => { await call('start_login', { client_id: client.value }); return true; })) return;
       state.replaceChildren(notice('Allow the access in your browser, then come back here.'));
       clearInterval(timer);
@@ -118,7 +121,6 @@ function connectDialog(account, done) {
       }, 1000);
     }, { style: 'primary' })],
   }), { closed: () => clearInterval(timer) });
-  client.focus();
 }
 
 export function providers(view) {

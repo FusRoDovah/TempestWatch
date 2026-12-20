@@ -15,6 +15,9 @@ from tempestwatch.core.errors import AppError
 
 log = logging.getLogger(__name__)
 PORT = 48127
+# TempestWatch as it is registered at AniList, with the address below. This is public. The secret that belongs to it
+# is not needed for this kind of login and must never be part of the program.
+CLIENT_ID = "60871"
 OPEN_FOR = 600
 _PAGE = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>TempestWatch</title>
 <style>body{background:#080F11;color:#DCE4E5;font:18px sans-serif;display:grid;place-items:center;height:90vh}</style>

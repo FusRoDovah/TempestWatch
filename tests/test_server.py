@@ -9,7 +9,7 @@ from tempestwatch.api import Api
 from tempestwatch.core import paths
 from tempestwatch.core.errors import AppError
 from tempestwatch.server import Server
-from tempestwatch.sync.login import Login
+from tempestwatch.sync.login import CLIENT_ID, Login
 from tempestwatch.system.secrets import Secrets
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
@@ -95,3 +95,21 @@ def test_outdated_previews_and_wrong_files(api):
     with pytest.raises(AppError):
         api.open_link("file:///c:/windows")
     assert api.upcoming() == [] and api.storage()["copies"] == []
+
+
+def test_login_uses_the_built_in_client_unless_the_user_has_one(tmp_path, monkeypatch):
+    opened = []
+    api = Api(tmp_path, open_url=opened.append)
+    monkeypatch.setattr(api._login, "start", lambda: None)
+    api.start_login()
+    assert f"client_id={CLIENT_ID}&" in opened[-1] and api.account()["client_id"] == ""
+    api.start_login(" 12345 ")
+    assert "client_id=12345&" in opened[-1] and api.account()["client_id"] == "12345"
+    api.start_login("")
+    assert f"client_id={CLIENT_ID}&" in opened[-1] and api.account()["client_id"] == ""
+    api.start_login(CLIENT_ID)  # entered by hand in version 1.0.0
+    assert api.account()["client_id"] == ""
+    for wrong in ("abc", "1&x=2", "²"):
+        with pytest.raises(AppError):
+            api.start_login(wrong)
+    api._close()

@@ -40,10 +40,9 @@ Without a TMDB key you can still add movies by hand.
 
 TempestWatch keeps status, progress, volumes, ratings, repeats and dates of your anime and manga the same on both sides.
 
-1. Open the [developer settings of AniList](https://anilist.co/settings/developer) and create a client. Any name works.
-   The redirect URL is `http://localhost:48127/anilist`.
-2. In TempestWatch, open “Providers”, choose “Connect AniList” and enter the client ID. The secret is not needed.
-3. Allow the access in your browser, then choose “Sync now”. You see every change before anything happens.
+1. Open “Providers”, choose “Connect AniList”, then “Open AniList”.
+2. Log in at AniList in your browser and allow the access.
+3. Back in TempestWatch, choose “Sync now”. You see every change before anything happens.
 
 After the first sync you can switch on automatic syncing.
 
@@ -51,6 +50,9 @@ After the first sync you can switch on automatic syncing.
 - If both sides changed, the newest change wins. You can choose a side instead.
 - Your notes are not sent, because AniList shows them publicly.
 - AniList renews the access only once a year, so you have to connect again then.
+- If the normal login does not work, you can use your own client ID. Create a client in the
+  [developer settings of AniList](https://anilist.co/settings/developer) with the redirect URL `http://localhost:48127/anilist`,
+  and enter its ID under “Use your own client ID”. The secret is not needed.
 - You can also bring over a public list once by its user name, without connecting.
 
 AniList is free for non-commercial use, but its [terms](https://docs.anilist.co/guide/terms-of-use) do not allow the data to be used
@@ -112,5 +114,10 @@ node --test "tests/*.mjs"
 
 A release is made by a tag: raise `__version__` in `tempestwatch/__init__.py`, describe it in `CHANGELOG.md`, and push a tag such
 as `v1.1.0`.
+
+## License
+
+TempestWatch is free software under the [GNU General Public License, version 3](LICENSE). The licenses of the parts it contains
+are in the folder `licenses` of every release.
 
 Interface fonts: Space Grotesk, Space Mono (SIL Open Font License), Ubuntu (Ubuntu Font Licence), Material Symbols (Apache License 2.0).
