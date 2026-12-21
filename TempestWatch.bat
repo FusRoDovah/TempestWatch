@@ -1,11 +1,11 @@
 @echo off
 rem Starts TempestWatch from source. The first start installs the dependencies.
 cd /d "%~dp0"
-if not exist ".venv\.ready3" (
+if not exist ".venv\.ready4" (
     echo Installing dependencies, this takes a moment...
     if not exist ".venv\Scripts\python.exe" py -3 -m venv .venv || goto failed
     ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto failed
-    echo ok> ".venv\.ready3"
+    echo ok> ".venv\.ready4"
 )
 start "" ".venv\Scripts\pythonw.exe" -m tempestwatch
 exit /b 0
