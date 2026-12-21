@@ -133,11 +133,16 @@ Everything is in `%LOCALAPPDATA%\TempestWatch`:
 TempestWatch has no telemetry. Search words and looked-up titles go to the services above, covers are loaded from them, and list
 entries go to AniList if you connect it. “Settings”, “Privacy” switches all of this off.
 
+For TempestHome, Watch keeps `%APPDATA%\Tempest\activity\tempestwatch.json` up to date: what you are watching, and the
+releases of the titles you watch or plan from two weeks back to eight weeks ahead. TempestHome shows them on its dashboard
+and in its calendar. The file stays on this computer; “Share with TempestHome” in “Settings”, “Privacy” switches it off and
+removes it. TempestWatch works the same without TempestHome.
+
 ## Not there yet
 
 - Live sync with MyAnimeList and other list services
 - Sync between several computers
-- Connections to TempestRead and TempestHome
+- A connection to TempestRead
 - Languages other than English
 
 ## Development

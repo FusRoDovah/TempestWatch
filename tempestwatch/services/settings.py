@@ -36,6 +36,7 @@ DEFAULTS: dict[str, Any] = {
     "background": False,
     "player_sync": True,
     "player_add": True,
+    "home_share": True,
 }
 CHOICES: dict[str, tuple[Any, ...]] = {
     "start_page": PAGES, "theme": ("dark", "light", "system", "tempest"), "card_size": ("small", "normal", "large"),

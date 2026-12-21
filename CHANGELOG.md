@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- TempestHome shows your upcoming episode, chapter and film releases in its calendar, and what you are watching on its
+  dashboard. Switch it off with “Share with TempestHome” in the privacy settings
+
 ## 1.5.0
 
 **New**

@@ -30,6 +30,7 @@ from tempestwatch.services.lists import Lists
 from tempestwatch.services.metadata import Metadata
 from tempestwatch.services.player import Player
 from tempestwatch.services.settings import Settings
+from tempestwatch.services.shared import Shared
 from tempestwatch.services.stats import Stats
 from tempestwatch.services.themes import Themes
 from tempestwatch.services.videos import Videos
@@ -43,6 +44,7 @@ from tempestwatch.system.secrets import Secrets
 log = logging.getLogger(__name__)
 TELL_EVERY = 30  # seconds between two looks for new releases
 LISTEN_EVERY = 3  # seconds between two looks for notes of TempestPlayer
+SHARE_EVERY = 60  # seconds between two updates of what TempestHome may show
 LOOK_EVERY = 600  # seconds between two looks into the video folders
 WAKE_EVERY = 1800  # seconds between two rounds of background work
 AUTO_SYNC_DELAY = 20
@@ -72,6 +74,7 @@ class Api:
         self._on_setting = on_setting
         self._on_theme = on_theme
         self._themes = Themes(themes_root)
+        self._shared = Shared(self._db, self._settings, self._themes.store.root)
         self._covers = Covers(self._db, self._library, folder / "covers")
         api = AniListApi()
         self._account = AniListAccount(api, self._secrets)
@@ -106,6 +109,7 @@ class Api:
         if self._notify:
             threading.Thread(target=self._tell_releases, daemon=True, name="alerts").start()
         threading.Thread(target=self._look_for_videos, daemon=True, name="videos").start()
+        threading.Thread(target=self._share, daemon=True, name="share").start()
         if self._on_theme:
             self._themes.watch(self._on_theme)
         threading.Thread(target=self._listen_to_player, daemon=True, name="player").start()
@@ -122,6 +126,16 @@ class Api:
                 if self._stop.is_set():
                     return  # the library was closed in the middle of it
                 log.exception("Looking for releases failed")
+
+    def _share(self) -> None:
+        while not self._stop.is_set():
+            try:
+                self._shared.write()
+            except Exception:
+                if self._stop.is_set():
+                    return  # the library was closed in the middle of it
+                log.exception("Sharing with TempestHome failed")
+            self._stop.wait(SHARE_EVERY)
 
     def _look_for_videos(self) -> None:
         while not self._stop.is_set():
@@ -255,6 +269,11 @@ class Api:
         result = self._settings.set(key, value)
         if key == "sync_auto" and value:
             self._schedule_sync(1)
+        if key == "home_share":
+            try:
+                self._shared.write()  # switching off removes the shared file at once
+            except OSError:
+                log.warning("The file for TempestHome could not be updated", exc_info=True)
         self._wake.set()
         self._on_setting()
         return result
