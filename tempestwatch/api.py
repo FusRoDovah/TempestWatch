@@ -140,6 +140,8 @@ class Api:
             try:
                 if self._settings.get("player_sync"):
                     changed = self._player.take_notes()
+                    if self._settings.get("player_add") and self._settings.get("online"):
+                        changed |= self._player.adopt(self._metadata.search, self._metadata.add, self._stop)
                     edited = self._edited.is_set() or version != self._version
                     self._edited.clear()
                     version = self._version

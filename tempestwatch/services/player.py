@@ -16,6 +16,8 @@ import json
 import logging
 import os
 from pathlib import Path
+from collections.abc import Callable
+from threading import Event
 from typing import Any
 
 from tempestwatch.core.errors import AppError
@@ -39,6 +41,7 @@ class Player:
         self._folder = folder
         self._read: dict[str, dict[str, Any]] = {}  # what the names of files say
         self._told: tuple[Any, ...] | None = None
+        self._looked: set[Seen] = set()  # looked up online already in this run
 
     def state(self) -> dict[str, Any]:
         return {"connected": self._library_file.is_file(),
@@ -169,6 +172,35 @@ class Player:
             self._db.insert("player_links", link, "INSERT OR REPLACE")
             return self._again(rows)
 
+    # Adding what is not in the library yet
+
+    def adopt(self, search: Callable[[str, list[str]], dict[str, Any]],
+              add: Callable[[str, str, str, str | None], tuple[str, bool]], stop: Event) -> bool:
+        """Shows and films that belong to no title yet: add them when exactly one title of that name is found.
+        Everything unclear keeps waiting for the user. Returns whether something changed."""
+        changed = False
+        for group in self.waiting():
+            seen: Seen = (group["kind"], group["key"], group["season"])
+            if stop.is_set():
+                break
+            if seen in self._looked:
+                continue
+            self._looked.add(seen)
+            try:
+                found = _fitting(group, search(group["title"], _kinds(group))["results"])
+                if not found:
+                    continue
+                # A film only knows planned and completed; what was played then counts as watched.
+                status = "planned" if found["kind"] == "movie" else "current"
+                title_id = found.get("title_id") or add(found["provider"], found["kind"], found["external_id"], status)[0]
+                self.choose(seen, title_id)
+            except AppError as problem:
+                log.info("%s could not be added: %s", group["title"], problem)
+                continue
+            log.info("Added %s, played in TempestPlayer", group["title"])
+            changed = True
+        return changed
+
     def _waiting(self, seen: Seen | None = None) -> list[dict[str, Any]]:
         where = "WHERE kind = ? AND key = ? AND season = ?" if seen else ""
         return self._db.rows(f"SELECT * FROM player_waiting {where} ORDER BY kind, key, season, number", *(seen or ()))
@@ -257,6 +289,33 @@ class Player:
         # A file with several episodes is watched when all of them are.
         return sorted(path for path, numbers in done.items()
                       if numbers >= set(range(self._read[path]["first"], min(self._read[path]["last"], self._read[path]["first"] + 50) + 1)))
+
+
+def _kinds(group: dict[str, Any]) -> list[str]:
+    """Where to look. A later season of an anime is a title of its own there, so only shows hold them."""
+    if group["kind"] == "film":
+        return ["movie"]
+    return ["anime", "tv"] if group["season"] <= 1 else ["tv"]
+
+
+def _fitting(group: dict[str, Any], results: dict[str, list[dict[str, Any]]]) -> dict[str, Any] | None:
+    """The one search result that has exactly this name (and year, if the file says one), or None."""
+    def same(result: dict[str, Any]) -> bool:
+        names = {title_key(name) for name in (result["name"], *result.get("names", [])) if name}
+        return group["key"] in names and (not group["year"] or result.get("year") == group["year"])
+
+    fits = {kind: [result for result in found if same(result)] for kind, found in results.items()}
+    if any(len(found) > 1 for found in fits.values()):
+        return None
+    single = [found[0] for found in fits.values() if found]
+    if len(single) == 1:
+        return single[0]
+    anime = fits.get("anime", [])
+    shows = fits.get("tv", [])
+    # Lists of shows often have the anime too: the same year means the same thing, and the anime fits better.
+    if len(single) == 2 and anime and shows and anime[0].get("year") and anime[0].get("year") == shows[0].get("year"):
+        return anime[0]
+    return None
 
 
 def _load(file: Path) -> dict[str, Any]:

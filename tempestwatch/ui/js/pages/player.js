@@ -122,5 +122,6 @@ export function playerPanel(view, panel, flip) {
   }
   refresh();
   return panel('TempestPlayer', 'Episodes and films you finish in TempestPlayer are counted here, and what you watched here is marked there. Progress is never taken back. Both programs only need to be installed on this computer.',
-    flip('Sync with TempestPlayer', 'Nothing is added to your library without asking you', 'player_sync'), box);
+    flip('Sync with TempestPlayer', null, 'player_sync'),
+    flip('Add new shows and films', 'When something you finish is not in your library yet and exactly one title of that name is found online. Everything unclear waits for you to choose', 'player_add'), box);
 }

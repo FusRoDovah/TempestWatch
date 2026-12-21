@@ -6,7 +6,8 @@ import pytest
 
 from tempestwatch.core.errors import AppError
 from tempestwatch.core.models import Meta
-from tempestwatch.services.player import Player
+from tempestwatch.services.player import Player, _fitting
+from tempestwatch.services.video_names import title_key
 from tempestwatch.services.videos import Videos
 
 
@@ -183,3 +184,109 @@ def test_the_window_listens_and_answers(tmp_path, monkeypatch):
         assert api.player() == {"connected": False, "ignored": 0}
     finally:
         api._close()
+
+
+# Adding what is not in the library yet
+
+def found(kind, external_id, name, year=None, names=(), title_id=None):
+    return {"provider": "test", "kind": kind, "external_id": external_id, "name": name, "names": list(names),
+            "year": year, "title_id": title_id}
+
+
+class Online:
+    """Stands in for the search and the adding of the metadata services."""
+
+    def __init__(self, world, results):
+        self.world, self.results, self.searched, self.added = world, results, [], []
+
+    def search(self, text, kinds):
+        self.searched.append((text, kinds))
+        return {"results": {kind: self.results.get(kind, []) for kind in kinds}, "problems": {}}
+
+    def add(self, provider, kind, external_id, status=None):
+        self.added.append((kind, external_id, status))
+        if kind == "tv":
+            return self.world.library.add(self.world.show(name="Dear X", seasons=(12,)), status)
+        if kind == "movie":
+            return self.world.library.add(Meta("movie", "tmdb", external_id, "Metropolis", year=1927), status)
+        return self.world.library.add(self.world.anime(name="Dear X", units=12, external_id=external_id), status)
+
+
+def test_a_show_that_is_not_in_the_library_is_added(world, player, tmp_path):
+    import threading
+    note(tmp_path, {"path": "D:/Shows/Dear X/Dear.X.S01E01.mkv", "finished": True},
+         {"path": "D:/Shows/Dear X/Dear.X.S01E02.mkv", "finished": True})
+    player.take_notes()
+    assert player.waiting()
+    online = Online(world, {"tv": [found("tv", "1", "Dear X", 2025), found("tv", "2", "Dear Mom", 2025)]})
+    assert player.adopt(online.search, online.add, threading.Event())
+    assert online.added == [("tv", "1", "current")]
+    assert not player.waiting()
+    dear = next(one for one in world.library.cards() if one["name"] == "Dear X")
+    assert dear["progress"] == 2 and dear["status"] == "current"
+    # Looked up once: a second round asks nobody.
+    assert not player.adopt(online.search, online.add, threading.Event())
+    assert len(online.searched) == 1
+
+
+def test_unclear_titles_keep_waiting(world, player, tmp_path):
+    import threading
+    note(tmp_path, {"path": "D:/Shows/Dear X/Dear.X.S01E01.mkv", "finished": True})
+    player.take_notes()
+    two = Online(world, {"tv": [found("tv", "1", "Dear X", 2025), found("tv", "2", "Dear X", 1999)]})
+    assert not player.adopt(two.search, two.add, threading.Event())
+    assert two.added == [] and player.waiting()
+
+
+def test_nothing_of_another_name_is_added(world, player, tmp_path):
+    import threading
+    note(tmp_path, {"path": "D:/Shows/Dear X/Dear.X.S01E01.mkv", "finished": True})
+    player.take_notes()
+    other = Online(world, {"tv": [found("tv", "1", "Dear X: The Return", 2025)]})
+    assert not player.adopt(other.search, other.add, threading.Event())
+    assert other.added == [] and player.waiting()
+
+
+def test_the_anime_wins_over_the_same_show_in_a_list_of_shows(world, player, tmp_path):
+    import threading
+    note(tmp_path, {"path": "D:/Anime/Dear X - 03.mkv", "finished": True})
+    player.take_notes()
+    both = Online(world, {"anime": [found("anime", "7", "Dear X", 2025)], "tv": [found("tv", "1", "Dear X", 2025)]})
+    assert player.adopt(both.search, both.add, threading.Event())
+    assert both.added == [("anime", "7", "current")]
+    differ = Online(world, {"anime": [found("anime", "7", "Dear X", 2010)], "tv": [found("tv", "1", "Dear X", 2025)]})
+    # Different years: two different things, so the user chooses.
+    group = {"kind": "episode", "key": "dearx", "season": 1, "year": None}
+    assert _fitting(group, differ.search("Dear X", ["anime", "tv"])["results"]) is None
+
+
+def test_later_anime_seasons_are_only_looked_for_among_shows(world, player, tmp_path):
+    import threading
+    note(tmp_path, {"title": "Dear X", "season": 2, "number": 1, "finished": True})
+    player.take_notes()
+    online = Online(world, {})
+    player.adopt(online.search, online.add, threading.Event())
+    assert online.searched == [("Dear X", ["tv"])]
+
+
+def test_a_film_is_looked_for_among_films(world, player, tmp_path):
+    import threading
+    note(tmp_path, {"path": "D:/Films/Metropolis (1927).mkv", "finished": True})
+    player.take_notes()
+    online = Online(world, {"movie": [found("movie", "9", "Metropolis", 1927), found("movie", "8", "Metropolis", 2001)]})
+    assert player.adopt(online.search, online.add, threading.Event())
+    assert online.searched == [("Metropolis", ["movie"])] and online.added == [("movie", "9", "planned")]
+    film = next(one for one in world.library.cards() if one["name"] == "Metropolis")
+    assert film["status"] == "completed"
+
+
+def test_a_title_already_in_the_library_is_used(world, player, tmp_path):
+    import threading
+    show, _ = world.library.add(world.show(name="Dear X", seasons=(12,)))
+    world.db.run("INSERT INTO player_waiting (kind, title, key, year, season, number, finished, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                 "episode", "Dear X!", title_key("Dear X!"), None, 1, 5, 1, None)
+    online = Online(world, {"tv": [found("tv", "1", "Dear X!", 2025, title_id=show)]})
+    assert player.adopt(online.search, online.add, threading.Event())
+    # Linked to the title that was there, nothing new added; one episode (number 5) counts.
+    assert online.added == [] and card(world, show)["progress"] == 1 and card(world, show)["status"] == "current"
+    assert not player.waiting()
