@@ -1,4 +1,4 @@
 """TempestWatch: a local library and tracker for anime, manga, TV shows and movies."""
 
 APP_NAME = "TempestWatch"
-__version__ = "1.5.0"
+__version__ = "1.6.0"

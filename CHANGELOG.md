@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.6.0
 
 **New**
 
+- Tempest themes: “Tempest theme” is a new choice next to Dark, Light and Like Windows. It uses the themes shared by every
+  Tempest app, chosen here or in TempestHome. Watch's own looks are unchanged, and TempestHome is not needed
+- Shows and films played in TempestPlayer that are not in your library are added by themselves when exactly one title of
+  that name is found. Everything unclear still waits for you. Switch it off with “Add new shows and films” in the
+  TempestPlayer settings
 - TempestHome shows your upcoming episode, chapter and film releases in its calendar, and what you are watching on its
   dashboard. Switch it off with “Share with TempestHome” in the privacy settings
 
