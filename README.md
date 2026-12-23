@@ -23,6 +23,8 @@ From source, with Python 3.12 or newer: start `TempestWatch.bat`.
 - Statistics. Counted numbers and estimates are marked as such
 - [Play your own video files](#video-files), for example with TempestPlayer
 - [Sync with TempestPlayer](#tempestplayer): what you watch there is counted here
+- Manga, manhwa, manhua, webtoons and light novels, each with its own page, and [TempestRead](#tempestread): titles you
+  follow online there that AniList does not know are added here
 - [Notifications](#notifications) when a new episode or chapter is out
 - [Sync with AniList](#anilist), and [import and export](#import-and-export)
 
@@ -94,6 +96,21 @@ in its settings. Then:
   choose the title, find and add it, or say that it is not for your library. Later episodes then go there by themselves.
 - Neither program needs the other to run. They leave files for each other in the folder `TempestPlayer` in the data folder.
   The settings of TempestWatch can switch the sync off here as well.
+
+## TempestRead
+
+[TempestRead](https://github.com/FusRoDovah/TempestRead) sends progress to AniList for titles that AniList knows, and those
+reach TempestWatch through your AniList account. Titles that you follow online in TempestRead and that AniList does not know
+(or that you keep away from AniList there) come here directly:
+
+- They are added once, as manga, manhwa, manhua, webtoon or light novel, and their chapter progress moves forward as you read.
+  Progress is never taken back. A title of the same name that is already in your library is used instead of adding another.
+- Neither program needs the other to run. TempestRead leaves files in the folder `TempestRead` in the data folder; switch it
+  off with “Sync with TempestRead” in the settings here, or with “Send to TempestWatch” in TempestRead.
+
+Everything that is read is one category for AniList and MyAnimeList, “Manga”. TempestWatch shows it in categories: light
+novels by their format, manhwa and manhua by their country of origin. Change the category of a title with “Edit title”, for
+example to Webtoon. Each category with titles gets its own page under Manga.
 
 ## Notifications
 

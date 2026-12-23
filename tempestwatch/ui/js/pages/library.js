@@ -1,7 +1,7 @@
 // One page for the library of each category.
 
 import { button, chip, empty, h, icon, iconButton, select } from '../dom.js';
-import { KINDS, RELEASES, SORTS, matches, number, plural, releaseName, sorted, statusName, statusesOf } from '../format.js';
+import { CATEGORIES, KINDS, RELEASES, SORTS, matches, number, plural, releaseName, sorted, statusName, statusesOf } from '../format.js';
 import { addManual } from './editor.js';
 import { titles } from '../parts.js';
 import { cards, setting, store } from '../store.js';
@@ -9,8 +9,9 @@ import { cards, setting, store } from '../store.js';
 const memory = {}; // filters stay while the program runs
 
 export function library(view, kind) {
-  const words = KINDS[kind];
-  const state = memory[kind] ??= { status: null, text: '', genre: '', year: '', release: '', format: '', favorite: false, open: false };
+  const category = kind === 'manga' && CATEGORIES[view.parts[0]] ? view.parts[0] : null;
+  const words = category ? { ...KINDS.manga, ...CATEGORIES[category], page: `${CATEGORIES[category].name} Library` } : KINDS[kind];
+  const state = memory[category ?? kind] ??= { status: null, text: '', genre: '', year: '', release: '', format: '', favorite: false, open: false };
   state.sort ??= store.settings.sort;
   const field = h('input', { type: 'search', value: state.text, placeholder: `Search ${words.name.toLowerCase()}...`, 'aria-label': `Search ${words.name}`,
     oninput: (event) => { state.text = event.target.value; draw(); } });
@@ -24,11 +25,15 @@ export function library(view, kind) {
     const count = (status) => all.filter((card) => card.status === status).length;
     if (kind === 'movie') return `${number(all.length)} movies · ${count('completed')} watched · ${count('planned')} in watchlist`;
     const chapters = kind === 'manga' ? ` · ${number(all.reduce((sum, card) => sum + card.progress, 0))} chapters read` : ` · ${count('completed')} completed`;
+    if (kind === 'manga' && !category) {
+      const kinds = Object.keys(CATEGORIES).map((name) => [name, all.filter((card) => card.category === name).length]).filter(([, n]) => n);
+      if (kinds.length > 1) return `${number(all.length)} series · ${kinds.map(([name, n]) => `${number(n)} ${CATEGORIES[name].name.toLowerCase()}`).join(' · ')}${chapters}`;
+    }
     return `${number(all.length)} ${words.many} · ${count('current')} ${kind === 'manga' ? 'reading' : 'watching'}${chapters}`;
   }
 
   function draw() {
-    const all = cards(kind);
+    const all = cards(kind).filter((card) => !category || card.category === category);
     const found = all.filter(passes);
     const shown = sorted(state.status ? found.filter((card) => card.status === state.status) : found, state.sort);
     const values = (pick) => [...new Set(all.flatMap(pick))].filter(Boolean);
@@ -39,7 +44,7 @@ export function library(view, kind) {
     if (!all.length) {
       view.content(empty(words.icon, `No ${words.name.toLowerCase()} in your library yet`, h('div', { class: 'actions' },
         h('a', { class: 'btn primary', href: `#/search?kind=${kind}` }, `Find ${words.name.toLowerCase()}`),
-        h('a', { class: 'btn', href: `#/discover/${kind}` }, 'Discover'), button('Add by hand', () => addManual(kind)))));
+        h('a', { class: 'btn', href: `#/discover/${kind}` }, 'Discover'), button('Add by hand', () => addManual(kind, '', category)))));
       return;
     }
     const choice = (name, text, options) => select([['', text], ...options], state[name], set(name), { class: 'field slim', 'aria-label': text });

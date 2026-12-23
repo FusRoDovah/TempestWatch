@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- Manga, manhwa, manhua, webtoons and light novels: what is read is shown in these categories, each with its own page under
+  Manga. Light novels are found by their format, manhwa and manhua by their country of origin. Choose another category with
+  “Edit title”, also when adding a title by hand
+- Sync with TempestRead: titles you follow online in TempestRead that AniList does not know are added with the chapters you
+  read. Progress is never taken back. Switch it off with “Sync with TempestRead” in the settings
+
 ## 1.6.0
 
 **New**

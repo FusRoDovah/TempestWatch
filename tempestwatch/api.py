@@ -29,6 +29,7 @@ from tempestwatch.services.library import Library
 from tempestwatch.services.lists import Lists
 from tempestwatch.services.metadata import Metadata
 from tempestwatch.services.player import Player
+from tempestwatch.services.reading import Reading
 from tempestwatch.services.settings import Settings
 from tempestwatch.services.shared import Shared
 from tempestwatch.services.stats import Stats
@@ -68,6 +69,7 @@ class Api:
         self._backup = Backup(self._db, self._library)
         self._videos = Videos(self._db, self._library, folder / "videos.json")
         self._player = Player(self._db, self._library, self._videos, folder / "TempestPlayer")
+        self._reading = Reading(self._db, self._library, folder / "TempestRead")
         self._choose = choose
         self._alerts = Alerts(self._db, self._settings)
         self._notify = notify
@@ -168,6 +170,13 @@ class Api:
                 if self._stop.is_set():
                     return  # the library was closed in the middle of it
                 log.exception("The sync with TempestPlayer failed")
+            try:
+                if self._settings.get("read_sync"):
+                    self._reading.take_notes()
+            except Exception:
+                if self._stop.is_set():
+                    return
+                log.exception("Reading the notes of TempestRead failed")
             self._stop.wait(LISTEN_EVERY)
 
     def _background(self) -> None:
@@ -577,6 +586,10 @@ class Api:
 
     def player(self) -> dict[str, Any]:
         return self._player.state()
+
+    def reading(self) -> dict[str, Any]:
+        """The sync with TempestRead."""
+        return self._reading.state()
 
     def player_waiting(self) -> list[dict[str, Any]]:
         return self._player.waiting() if self._settings.get("player_sync") else []

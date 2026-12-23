@@ -2,7 +2,7 @@
 
 import { call } from '../api.js';
 import { attempt, button, chip, cover, dialog, empty, h, labelled, loading, select, toast } from '../dom.js';
-import { KINDS, RELEASES, releaseName, statusName, statusesOf } from '../format.js';
+import { CATEGORIES, KINDS, RELEASES, releaseName, statusName, statusesOf } from '../format.js';
 import { put, store } from '../store.js';
 
 const count = (value) => (value === '' ? null : Number(value));
@@ -13,6 +13,7 @@ function fields(kind, title = {}) {
   const whole = (value, max = 100000) => input(value, { type: 'number', min: '1', max: String(max), step: '1' });
   const all = {
     name: input(title.name, { required: true, maxlength: '500' }),
+    ...(kind === 'manga' ? { category: select(Object.entries(CATEGORIES).map(([key, c]) => [key, c.one]), title.category ?? 'manga') } : {}),
     year: whole(title.year, 2200),
     start_date: input(title.start_date, { placeholder: '2024-05-31', pattern: '\\d{4}(-\\d\\d(-\\d\\d)?)?', title: 'A date such as 2024-05-31, a month such as 2024-05, or a year' }),
     ...(kind === 'movie' ? {} : { units: whole(title.units) }),
@@ -23,7 +24,7 @@ function fields(kind, title = {}) {
     description: h('textarea', { class: 'field', rows: '5', maxlength: '20000' }, title.description ?? ''),
   };
   const names = {
-    name: 'Title', year: 'Year', start_date: 'Release date', units: `Number of ${KINDS[kind].unit}s, if known`, volumes: 'Number of volumes, if known',
+    name: 'Title', category: 'Category', year: 'Year', start_date: 'Release date', units: `Number of ${KINDS[kind].unit}s, if known`, volumes: 'Number of volumes, if known',
     runtime: kind === 'movie' ? 'Length in minutes' : 'Minutes per episode', release_status: kind === 'tv' ? 'Series status' : 'Release status',
     studio: { manga: 'Magazine or publisher', tv: 'Network' }[kind] ?? 'Studio', genres: 'Genres, separated by commas', description: 'Description',
   };
@@ -38,6 +39,7 @@ function fields(kind, title = {}) {
       const value = element.value.trim();
       if (element.type === 'number') values[key] = count(value);
       else if (key === 'genres') values[key] = [...new Set(value.split(',').map((name) => name.trim()).filter(Boolean))];
+      else if (key === 'category') { if (value !== (title.id ? title.category : 'manga')) values[key] = value; }
       else if (key === 'start_date' || key === 'release_status') values[key] = value || null;
       else values[key] = value;
     }
@@ -46,13 +48,13 @@ function fields(kind, title = {}) {
   return { form, read, first: all.name };
 }
 
-export function addManual(kind = store.settings.kinds[0], name = '') {
+export function addManual(kind = store.settings.kinds[0], name = '', category = null) {
   let parts;
   let status = 'planned';
   const box = h('div', { class: 'stack', style: 'gap: 14px' });
   const draw = () => {
     const old = parts?.first.value ?? name;
-    parts = fields(kind, { name: old });
+    parts = fields(kind, { name: old, category });
     if (!statusesOf(kind).includes(status)) status = 'planned';
     const picker = h('div', { class: 'chips' });
     const pick = () => picker.replaceChildren(...statusesOf(kind).map((key) => chip(statusName(kind, key), key === status, () => { status = key; pick(); })));

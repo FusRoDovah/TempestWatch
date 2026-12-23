@@ -141,4 +141,11 @@ STEPS: list[str] = [
         PRIMARY KEY (kind, key, season)
     );
     """,
+    """
+    -- Titles that TempestRead follows online and that AniList does not know, by TempestRead's key for them.
+    CREATE TABLE read_links (
+        key TEXT PRIMARY KEY,
+        title_id TEXT REFERENCES titles ON DELETE CASCADE
+    );
+    """,
 ]

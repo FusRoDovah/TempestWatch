@@ -2,7 +2,7 @@
 
 import { call, fileData } from '../api.js';
 import { attempt, backdrop, button, chip, confirm, cover, h, icon, iconButton, labelled, loading, menu, toast } from '../dom.js';
-import { KINDS, ago, day, duration, number, percent, plural, releaseName, score, soon, statusName, statusesOf, total } from '../format.js';
+import { CATEGORIES, KINDS, ago, day, duration, number, percent, plural, releaseName, score, soon, statusName, statusesOf, total } from '../format.js';
 import { editTitle, findMetadata } from './editor.js';
 import { bar, playButton } from '../parts.js';
 import { peoplePanels } from './people.js';
@@ -56,7 +56,7 @@ export function title(view) {
   };
 
   function banner() {
-    const top = [item.studio, item.year, item.format !== 'Movie' && item.format].filter(Boolean).join(' · ');
+    const top = [item.category && CATEGORIES[item.category]?.one, item.studio, item.year, item.format !== 'Movie' && item.format].filter(Boolean).join(' · ');
     return h('section', { class: 'banner tall' }, backdrop(item), h('div', { class: 'veil' }), h('div', { class: 'inner' },
       h('div', { class: 'left' }, cover(item, 'poster'), h('div', { class: 'info' },
         h('span', { class: 'mono accent' }, top.toUpperCase()), h('h1', {}, item.name),

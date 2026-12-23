@@ -15,6 +15,27 @@ STATUSES = ("current", "completed", "paused", "dropped", "planned")
 MOVIE_STATUSES = ("completed", "planned")
 RELEASE_STATUSES = ("ongoing", "finished", "upcoming", "canceled", "hiatus")
 UNIT = {"anime": "episode", "tv": "episode", "manga": "chapter", "movie": "movie"}
+# What is read is one kind ("manga", as AniList and MyAnimeList count it), shown in categories.
+CATEGORIES = ("manga", "manhwa", "manhua", "webtoon", "lightnovel")
+
+
+def category_of(kind: str, format_: str | None, country: str | None, chosen: str | None = None) -> str | None:
+    """The reading category: the user's choice, else what the format and the country of origin say."""
+    if kind != "manga":
+        return None
+    if chosen in CATEGORIES:
+        return chosen
+    if (format_ or "").upper() == "NOVEL":
+        return "lightnovel"
+    return {"KR": "manhwa", "CN": "manhua", "TW": "manhua", "HK": "manhua"}.get((country or "").upper(), "manga")
+
+
+def check_category(value: Any) -> str | None:
+    if value in (None, ""):
+        return None
+    if value not in CATEGORIES:
+        raise AppError(f"Unknown category: {value}")
+    return value
 
 
 def now() -> str:

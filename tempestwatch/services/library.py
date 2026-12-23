@@ -10,8 +10,8 @@ from uuid import uuid4
 
 from tempestwatch.core.errors import AppError
 from tempestwatch.core.models import (
-    RELEASE_STATUSES, UNIT, Meta, check_count, check_date, check_kind, check_moment, check_optional_count,
-    check_status, check_text, fold, now, today)
+    RELEASE_STATUSES, UNIT, Meta, category_of, check_category, check_count, check_date, check_kind, check_moment,
+    check_optional_count, check_status, check_text, fold, now, today)
 from tempestwatch.services.settings import Settings
 from tempestwatch.storage.database import Database
 
@@ -21,7 +21,7 @@ META_COLUMNS = ("description", "year", "start_date", "end_date", "release_status
 # More episodes or chapters at once than this is the past being filled in.
 CATCH_UP = 24
 _CARD = """
-    SELECT t.id, t.kind, t.name, t.year, t.start_date, t.release_status, t.format, t.units, t.volumes AS total_volumes,
+    SELECT t.id, t.kind, t.name, t.year, t.start_date, t.release_status, t.format, t.country, t.units, t.volumes AS total_volumes,
            t.runtime, t.studio, t.site_score, t.cover_url, t.cover_file, t.banner_url, t.next_season, t.next_unit,
            t.next_at, t.source, t.fetched_at,
            e.status, e.progress, e.volumes, e.rating, e.favorite, e.repeats, e.rewatching, e.round, e.started,
@@ -58,6 +58,7 @@ EDITABLE: dict[str, Callable[[Any], Any]] = {
     "start_date": lambda v: check_date(v, "Release date"),
     "release_status": _release_status,
     "genres": _genres,
+    "category": check_category,  # manga, manhwa, manhua, webtoon or light novel; only for what is read
 }
 
 
@@ -122,6 +123,7 @@ class Library:
         row.update({key: value for key, value in edits.items() if key not in ("volumes", "description")})
         for key in ("favorite", "rewatching", "has_notes"):
             row[key] = bool(row[key])
+        row["category"] = category_of(row["kind"], row.get("format"), row.get("country"), edits.get("category"))
         row["cover"] = f"covers/{row['cover_file']}" if row["cover_file"] else row["cover_url"]
         del row["cover_file"], row["cover_url"]
         return row
@@ -296,7 +298,12 @@ class Library:
         clean = {key: value for key, value in clean.items() if value not in (None, "")}
         if kind == "movie":
             clean.pop("units", None)
-        return self.add(Meta(kind=kind, provider="manual", external_id="", **clean), status)
+        category = clean.pop("category", None) if kind == "manga" else None
+        clean.pop("category", None)
+        title_id, new = self.add(Meta(kind=kind, provider="manual", external_id="", **clean), status)
+        if new and category:
+            self._db.update("entries", "title_id", title_id, {"edits": self._corrected(title_id, {"category": category})})
+        return title_id, new
 
     def merge_meta(self, title_id: str, meta: Meta) -> None:
         """Connect a title of the user with a title of a service."""
@@ -329,7 +336,7 @@ class Library:
                 personal[key] = check_date(value, "Date")
             elif key == "edits" and isinstance(value, dict):
                 for name, entry in value.items():
-                    if name not in EDITABLE:
+                    if name not in EDITABLE or (name == "category" and card["kind"] != "manga"):
                         raise AppError(f"Unknown field: {name}")
                     edits[name] = EDITABLE[name](entry)
             elif key == "status":
@@ -358,7 +365,7 @@ class Library:
         original["genres"] = [r["genre"] for r in self._db.rows(
             "SELECT genre FROM title_genres WHERE title_id = ? ORDER BY genre", title_id)]
         for name, value in edits.items():
-            if (value or None) == (original[name] or None):
+            if (value or None) == (original.get(name) or None):
                 stored.pop(name, None)  # the same as the service says: no correction needed
             else:
                 stored[name] = value

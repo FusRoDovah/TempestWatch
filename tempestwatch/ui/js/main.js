@@ -2,7 +2,7 @@
 
 import { call } from './api.js';
 import { empty, h, icon } from './dom.js';
-import { KINDS, number, plural } from './format.js';
+import { CATEGORIES, KINDS, number, plural } from './format.js';
 import { cards, changed, load, onChange, reload, store } from './store.js';
 import { dashboard } from './pages/dashboard.js';
 import { discover } from './pages/discover.js';
@@ -30,13 +30,17 @@ function navigation(active) {
   const count = (kind) => cards(kind).length;
   const entries = [
     ['dashboard', 'dashboard', 'Dashboard'],
-    ...store.settings.kinds.map((kind) => [kind, KINDS[kind].icon, KINDS[kind].name, count(kind)]),
+    ...store.settings.kinds.flatMap((kind) => [[kind, KINDS[kind].icon, KINDS[kind].name, count(kind)],
+      // the categories of what is read, as their own pages, once the library has some
+      ...(kind === 'manga' ? Object.keys(CATEGORIES).filter((name) => name !== 'manga')
+        .map((name) => [`manga/${name}`, 'chevron_right', CATEGORIES[name].name, cards('manga').filter((card) => card.category === name).length, 'sub'])
+        .filter((entry) => entry[3] > 0) : [])]),
     ['lists', 'format_list_bulleted', 'My Lists'], ['discover', 'explore', 'Discover'], ['statistics', 'bar_chart', 'Statistics'],
     ['providers', 'hub', 'Providers'], ['settings', 'settings', 'Settings'],
   ];
   const focused = document.activeElement?.closest('nav a')?.getAttribute('href');
-  document.getElementById('nav').replaceChildren(...entries.map(([page, symbol, name, amount]) =>
-    h('a', { href: `#/${page}`, 'aria-current': page === active ? 'page' : null }, icon(symbol), name,
+  document.getElementById('nav').replaceChildren(...entries.map(([page, symbol, name, amount, style]) =>
+    h('a', { href: `#/${page}`, class: style ?? null, 'aria-current': page === active ? 'page' : null }, icon(symbol), name,
       amount !== undefined && h('span', { class: 'mono' }, number(amount)))));
   if (focused) document.querySelector(`nav a[href="${focused}"]`)?.focus();
   document.getElementById('state').replaceChildren(
@@ -69,7 +73,7 @@ function show() {
   document.querySelector('.menu')?.remove();
   main.replaceChildren();
   header.replaceChildren();
-  const active = { list: 'lists', preview: 'discover', search: '' }[name] ?? name;
+  const active = name === 'manga' && CATEGORIES[parts[1]] ? `manga/${parts[1]}` : { list: 'lists', preview: 'discover', search: '' }[name] ?? name;
   navigation(active);
   const view = {
     parts: parts.slice(1), query,
@@ -114,7 +118,7 @@ onChange(() => {
   const name = PAGES[parts[0]] ? parts[0] : store.settings.start_page;
   if (document.getElementById('nav').childElementCount) {
     const kind = name === 'title' ? store.cards.get(parts[1])?.kind : null;
-    navigation(kind ?? ({ list: 'lists', preview: 'discover', search: '' }[name] ?? name));
+    navigation(kind ?? (name === 'manga' && CATEGORIES[parts[1]] ? `manga/${parts[1]}` : { list: 'lists', preview: 'discover', search: '' }[name] ?? name));
   }
   update?.();
 });

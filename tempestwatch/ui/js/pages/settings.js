@@ -4,7 +4,7 @@ import { call, fileData } from '../api.js';
 import { attempt, button, confirm, dialog, h, icon, loading, notice, select, toast, toggle } from '../dom.js';
 import { KINDS, SORTS, number, plural, size } from '../format.js';
 import { cards, load, setting, store } from '../store.js';
-import { playerPanel } from './player.js';
+import { playerPanel, readingPanel } from './player.js';
 import { videoPanel } from './videos.js';
 
 export function settings(view) {
@@ -121,6 +121,7 @@ export function settings(view) {
       ),
       videos,
       playerPanel(view, panel, flip),
+      readingPanel(view, panel, flip),
       panel('Privacy', 'Your library, notes and history stay on this computer. Only search words and the titles you look up go to the services, and list entries go to AniList if you connect it.',
         flip('Connect to metadata services', 'Switch this off to use TempestWatch completely offline', 'online'),
         flip('Share with TempestHome', 'What you are watching and upcoming episode releases, for the dashboard and calendar of TempestHome. Stays on this computer, in the shared Tempest folder', 'home_share')),

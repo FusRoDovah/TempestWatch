@@ -6,6 +6,15 @@ export const KINDS = {
   tv: { name: 'TV Shows', one: 'TV Show', page: 'TV Shows Library', icon: 'tv', short: 'Ep', unit: 'episode', many: 'shows' },
   movie: { name: 'Movies', one: 'Movie', page: 'Movies Library', icon: 'movie', short: '', unit: 'viewing', many: 'movies' },
 };
+/** What is read is one kind, "manga", shown in these categories (from the format and the country, or chosen).
+    The icon font holds only the icons in use (see css/fonts.css), so they share the manga icon. */
+export const CATEGORIES = {
+  manga: { name: 'Manga', one: 'Manga', icon: 'menu_book' },
+  manhwa: { name: 'Manhwa', one: 'Manhwa', icon: 'menu_book' },
+  manhua: { name: 'Manhua', one: 'Manhua', icon: 'menu_book' },
+  webtoon: { name: 'Webtoons', one: 'Webtoon', icon: 'menu_book' },
+  lightnovel: { name: 'Light Novels', one: 'Light Novel', icon: 'menu_book' },
+};
 export const STATUSES = ['current', 'completed', 'planned', 'paused', 'dropped'];
 export const RELEASES = { ongoing: 'Ongoing', finished: 'Finished', upcoming: 'Upcoming', canceled: 'Canceled', hiatus: 'On hiatus' };
 

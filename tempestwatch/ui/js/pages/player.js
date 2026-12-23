@@ -125,3 +125,16 @@ export function playerPanel(view, panel, flip) {
     flip('Sync with TempestPlayer', null, 'player_sync'),
     flip('Add new shows and films', 'When something you finish is not in your library yet and exactly one title of that name is found online. Everything unclear waits for you to choose', 'player_add'), box);
 }
+
+/** For the settings: titles that TempestRead follows online and that AniList does not know. */
+export function readingPanel(view, panel, flip) {
+  const line = h('div', { class: 'row tight' });
+  (async () => {
+    const state = await attempt(() => call('reading'));
+    if (!state || !view.current()) return;
+    line.replaceChildren(h('span', { class: 'grow' }, state.connected ? `TempestRead is connected · ${plural(state.titles, 'title')} from there` : 'Waiting for TempestRead'),
+      h('span', { class: `mono ${state.connected ? 'good' : 'faint'}` }, state.connected ? 'CONNECTED' : 'OFF'));
+  })();
+  return panel('TempestRead', 'Titles you follow online in TempestRead that AniList does not know are added here as manga, manhwa, manhua, webtoons or light novels, with the chapters you read. Titles on AniList come through your AniList account instead. Progress is never taken back.',
+    flip('Sync with TempestRead', null, 'read_sync'), line);
+}

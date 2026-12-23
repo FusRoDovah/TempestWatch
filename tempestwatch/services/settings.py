@@ -35,6 +35,7 @@ DEFAULTS: dict[str, Any] = {
     "notify": "watching",
     "background": False,
     "player_sync": True,
+    "read_sync": True,              # titles followed in TempestRead that AniList does not know
     "player_add": True,
     "home_share": True,
 }

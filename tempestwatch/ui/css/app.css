@@ -211,3 +211,4 @@ input.unset { opacity: .4; }
 #state .mono { white-space: nowrap; }
 @media (max-width: 1150px) { .cards { --least: 180px; gap: 16px; } #state { padding-left: 12px; padding-right: 12px; } #state .mono { letter-spacing: -.05em; gap: 6px; } }
 .with-play { display: flex; align-items: center; gap: 4px; } .with-play .episode { flex: 1; min-width: 0; width: auto; }
+nav a.sub { padding-left: 34px; font-size: .92em; }
