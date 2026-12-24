@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- Tempest theme: corners and border widths follow the theme too, also on buttons and fields. The Dark and Light looks
+  stay as they were
+
 ## 1.7.0
 
 **New**

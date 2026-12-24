@@ -12,6 +12,8 @@
   --line: color-mix(in srgb, var(--t-border) 45%, transparent); --line-strong: var(--t-border);
   --chart-1: var(--t-primary); --chart-2: var(--t-secondary); --chart-3: var(--t-accent);
   --shade: var(--t-background-rgb);
+  --r-sm: var(--t-radius-sm); --r-item: var(--t-radius); --r-md: var(--t-radius); --r-lg: var(--t-radius-lg); --r-xl: var(--t-radius-xl);
+  --r-pill: var(--t-radius); --line-width: var(--t-border-width);
   color-scheme: dark;
 }
 [data-theme="tempest"] body { font-family: var(--t-font-body); }
