@@ -87,8 +87,8 @@ title and use “More actions”, “Choose video files”. There you can also s
 
 ## TempestPlayer
 
-If [TempestPlayer](https://github.com/FusRoDovah/TempestPlayer) is installed on the same computer, switch on “Sync with TempestWatch”
-in its settings. Then:
+If [TempestPlayer](https://github.com/FusRoDovah/TempestPlayer) is installed on the same computer, switch on “Sync with TempestTrack”
+in its settings (older versions still say TempestWatch). Then:
 
 - Episodes and films you finish in TempestPlayer are counted here: files of its video library, and episodes streamed from its
   plugins. The first time, this includes everything it already counts as watched, without a date.
@@ -108,7 +108,7 @@ reach TempestTrack through your AniList account. Titles that you follow online i
 - They are added once, as manga, manhwa, manhua, webtoon or light novel, and their chapter progress moves forward as you read.
   Progress is never taken back. A title of the same name that is already in your library is used instead of adding another.
 - Neither program needs the other to run. TempestRead leaves files in the folder `TempestRead` in the data folder; switch it
-  off with “Sync with TempestRead” in the settings here, or with “Send to TempestWatch” in TempestRead.
+  off with “Sync with TempestRead” in the settings here, or with “Send to TempestTrack” in TempestRead (older versions: “Send to TempestWatch”).
 
 Everything that is read is one category for AniList and MyAnimeList, “Manga”. TempestTrack shows it in categories: light
 novels by their format, manhwa and manhua by their country of origin. Change the category of a title with “Edit title”, for

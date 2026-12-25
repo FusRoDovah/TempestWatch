@@ -112,7 +112,7 @@ export function playerPanel(view, panel, flip) {
     box.replaceChildren(...[
       h('div', { class: 'row tight' }, h('span', { class: 'grow' }, state.connected ? 'TempestPlayer is connected' : 'Waiting for TempestPlayer'),
         h('span', { class: `mono ${state.connected ? 'good' : 'faint'}` }, state.connected ? 'CONNECTED' : 'OFF')),
-      !state.connected && h('p', { class: 'small soft' }, 'Switch on “Sync with TempestWatch” in the settings of TempestPlayer.'),
+      !state.connected && h('p', { class: 'small soft' }, 'Switch on “Sync with TempestTrack” in the settings of TempestPlayer. Older versions call it “Sync with TempestWatch”.'),
       h('div', { class: 'actions', style: 'flex-wrap: wrap' },
         store.waiting.length > 0 && button(`Choose titles (${store.waiting.length})`, askPlayer, { style: 'small primary' }),
         state.ignored > 0 && button(`Ask again about ${plural(state.ignored, 'title')}`, async () => {
