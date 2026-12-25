@@ -184,7 +184,7 @@ class Api:
             try:
                 changed = self._covers.load_missing(self._stop) if self._settings.get("online") else 0
                 self._version += bool(changed)
-                changed = self._metadata.refresh_due(self._stop)
+                changed = self._metadata.refresh_due(self._stop) + self._metadata.relate_due(self._stop)
                 self._version += bool(changed)
                 if changed:
                     continue  # new pictures may be known now

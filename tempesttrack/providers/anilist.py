@@ -21,6 +21,8 @@ MEDIA = """id idMal type format status(version: 2) episodes chapters volumes dur
   startDate { year month day } endDate { year month day }
   coverImage { extraLarge large } bannerImage nextAiringEpisode { episode airingAt }
   studios(isMain: true) { nodes { name } }"""
+RELATIONS = """relations { edges { relationType(version: 2)
+  node { id type title { romaji english } coverImage { large } isAdult } } }"""
 _STATUS = {"RELEASING": "ongoing", "FINISHED": "finished", "NOT_YET_RELEASED": "upcoming", "CANCELLED": "canceled",
            "HIATUS": "hiatus"}
 _FORMAT = {"TV": "TV", "TV_SHORT": "TV", "OVA": "OVA", "ONA": "ONA", "MOVIE": "Movie", "SPECIAL": "Special",
@@ -62,6 +64,8 @@ class AniList(Provider):
     genres = ("Action", "Adventure", "Comedy", "Drama", "Ecchi", "Fantasy", "Horror", "Magical Girl", "Mecha", "Music",
               "Mystery", "Psychological", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller")
 
+    related_at_once = 50  # the most that AniList puts on one page
+
     def __init__(self, api: AniListApi, connected: Callable[[], bool]) -> None:
         self._api = api
         self._connected = connected
@@ -95,20 +99,22 @@ class AniList(Provider):
     def details(self, kind: str, external_id: str) -> Meta:
         reply = self._api.ask(
             f"""query ($id: Int, $type: MediaType) {{ Media(id: $id, type: $type) {{ {MEDIA}
-                relations {{ edges {{ relationType(version: 2) node {{ id type title {{ romaji english }} coverImage {{ large }} isAdult }} }} }}
+                {RELATIONS}
                 airingSchedule(perPage: 50, notYetAired: true) {{ nodes {{ episode airingAt }} }} }} }}""",
             {"id": int(external_id), "type": kind.upper()})["Media"]
         meta = media_meta(reply)
-        for edge in (reply.get("relations") or {}).get("edges") or []:
-            node = edge["node"]
-            if node["type"] in ("ANIME", "MANGA") and not node["isAdult"]:
-                meta.relations.append(Relation(
-                    self.id, str(node["id"]), node["type"].lower(), node["title"]["english"] or node["title"]["romaji"],
-                    (edge["relationType"] or "OTHER").replace("_", " ").lower(), (node["coverImage"] or {}).get("large")))
+        meta.relations = _relations(reply)
         if kind == "anime":
             meta.episodes = [Episode(1, row["episode"], "", (from_unix(row["airingAt"]) or "")[:10] or None, meta.runtime)
                              for row in (reply.get("airingSchedule") or {}).get("nodes") or []]
         return meta
+
+    def related(self, kind: str, external_ids: list[str]) -> dict[str, list[Relation]]:
+        reply = self._api.ask(
+            f"""query ($ids: [Int], $type: MediaType) {{ Page(perPage: {self.related_at_once}) {{
+                media(id_in: $ids, type: $type) {{ id {RELATIONS} }} }} }}""",
+            {"ids": [int(one) for one in external_ids], "type": kind.upper()}, patience=90)
+        return {str(row["id"]): _relations(row) for row in reply["Page"]["media"]}
 
     def credits(self, kind: str, external_id: str) -> Credits:
         reply = self._api.ask(
@@ -131,6 +137,13 @@ class AniList(Provider):
                 nodes {{ mediaRecommendation {{ {MEDIA} }} }} }} }} }}""", {"id": int(external_id)})
         found = [node["mediaRecommendation"] for node in reply["Media"]["recommendations"]["nodes"]]
         return [media_meta(row) for row in found if row and not row["isAdult"] and row["type"] == kind.upper()]
+
+
+def _relations(row: dict[str, Any]) -> list[Relation]:
+    return [Relation("anilist", str(node["id"]), node["type"].lower(), node["title"]["english"] or node["title"]["romaji"],
+                     (edge["relationType"] or "OTHER").replace("_", " ").lower(), (node["coverImage"] or {}).get("large"))
+            for edge in (row.get("relations") or {}).get("edges") or []
+            if (node := edge["node"])["type"] in ("ANIME", "MANGA") and not node["isAdult"]]
 
 
 def fuzzy(day: dict[str, Any] | None) -> str | None:

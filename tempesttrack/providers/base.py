@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from tempesttrack.core.models import Credits, Meta, Person
+from tempesttrack.core.models import Credits, Meta, Person, Relation
 
 
 @dataclass(frozen=True)
@@ -29,6 +29,7 @@ class Provider:
     key_name: str | None = None  # set if the user has to bring an own key
     sections: tuple[Section, ...] = ()
     genres: tuple[str, ...] = ()  # genres that discover() can filter by
+    related_at_once: int = 0  # how many titles one call of related() may ask for, 0 without related()
 
     def ready(self) -> bool:
         return True
@@ -46,6 +47,10 @@ class Provider:
     def similar(self, kind: str, external_id: str) -> list[Meta]:
         """Recommendations that belong to a title, if the service has any."""
         return []
+
+    def related(self, kind: str, external_ids: list[str]) -> dict[str, list[Relation]]:
+        """Only the related titles, by the id of the title. Fills in titles that came without details()."""
+        raise NotImplementedError
 
     def credits(self, kind: str, external_id: str) -> Credits:
         """Characters, actors and voice actors, and the people who made the title."""

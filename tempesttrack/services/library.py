@@ -10,8 +10,8 @@ from uuid import uuid4
 
 from tempesttrack.core.errors import AppError
 from tempesttrack.core.models import (
-    RELEASE_STATUSES, UNIT, Meta, category_of, check_category, check_count, check_date, check_kind, check_moment,
-    check_optional_count, check_status, check_text, fold, now, today)
+    RELEASE_STATUSES, UNIT, Meta, Relation, category_of, check_category, check_count, check_date, check_kind,
+    check_moment, check_optional_count, check_status, check_text, fold, now, today)
 from tempesttrack.services.settings import Settings
 from tempesttrack.storage.database import Database
 
@@ -238,11 +238,18 @@ class Library:
             if meta.episodes:
                 self._save_episodes(title_id, meta)
             if meta.relations:
+                self.save_relations(title_id, meta.relations)
+            return title_id
+
+    def save_relations(self, title_id: str, relations: list[Relation]) -> None:
+        """Remember the related titles, and that a service was asked. Without any, the known ones stay."""
+        with self._db.transaction():
+            if relations:
                 self._db.run("DELETE FROM relations WHERE title_id = ?", title_id)
                 self._db.run_many("INSERT OR IGNORE INTO relations VALUES (?, ?, ?, ?, ?, ?, ?)",
                                   [(title_id, r.provider, r.external_id, r.kind, r.name, r.relation, r.cover_url)
-                                   for r in meta.relations])
-            return title_id
+                                   for r in relations])
+            self._db.run("INSERT OR REPLACE INTO relations_checked VALUES (?, ?)", title_id, now())
 
     def _save_episodes(self, title_id: str, meta: Meta) -> None:
         had = self._db.value("SELECT count(*) FROM episodes WHERE title_id = ?", title_id)

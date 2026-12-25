@@ -24,6 +24,11 @@ log = logging.getLogger(__name__)
 HOUR = 3600
 KEEP = 30 * 24 * HOUR
 TMDB_DAYS = 150  # TMDB allows keeping its data for six months
+RELATED_DAYS = 30  # a finished title can still get a sequel
+
+
+def ago(days: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 class Metadata:
@@ -236,9 +241,6 @@ class Metadata:
         if not self._settings.get("online"):
             return 0
 
-        def ago(days: int) -> str:
-            return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-
         due = self._db.rows(
             """SELECT t.id FROM titles t JOIN entries e ON e.title_id = t.id
                WHERE e.deleted_at IS NULL AND t.source <> 'manual' AND (
@@ -264,6 +266,41 @@ class Metadata:
             except Exception:
                 log.exception("Update of %s failed", row["id"])
                 self._db.run("UPDATE titles SET fetched_at = ? WHERE id = ?", ago(0), row["id"])
+        return done
+
+    def relate_due(self, stop: threading.Event) -> int:
+        """Fill in related titles. Lists of an account come without them, and finished titles are not refreshed."""
+        if not self._settings.get("online"):
+            return 0
+        due = self._db.rows(
+            """SELECT t.id FROM titles t JOIN entries e ON e.title_id = t.id LEFT JOIN relations_checked c ON c.title_id = t.id
+               WHERE e.deleted_at IS NULL AND t.source <> 'manual' AND t.fetched_at IS NOT NULL
+                   AND (c.at IS NULL OR (? AND c.at < ?))
+               ORDER BY c.at IS NOT NULL, e.status <> 'current', c.at""",
+            int(self._settings.get("refresh") != "never"), ago(RELATED_DAYS))
+        groups: dict[tuple[str, str], list[tuple[str, str]]] = {}
+        for row in due:
+            source = self._source(row["id"])
+            if source and source[0].related_at_once:
+                groups.setdefault((source[0].id, source[1]), []).append((row["id"], source[2]))
+        done = 0
+        for (name, kind), titles in groups.items():
+            provider = self.providers[name]
+            for start in range(0, len(titles), provider.related_at_once):
+                if stop.is_set():
+                    return done
+                part = titles[start:start + provider.related_at_once]
+                try:
+                    found = provider.related(kind, [external_id for _, external_id in part])
+                except (OfflineError, RateLimited):
+                    break  # later
+                except AppError as problem:
+                    log.info("No related titles from %s: %s", provider.name, problem)
+                    continue
+                for title_id, external_id in part:
+                    if self._db.value("SELECT 1 FROM titles WHERE id = ?", title_id):  # not deleted meanwhile
+                        self._library.save_relations(title_id, found.get(external_id, []))
+                        done += 1
         return done
 
     def waiting(self) -> int:

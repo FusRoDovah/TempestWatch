@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.1
+
+**Fixed**
+
+- Titles imported from AniList were missing their related titles. They are filled in by themselves within a minute or so
+  after the start, and looked up again every 30 days, so new sequels show up on finished titles too
+
+**New**
+
+- Movies show the other movies of their series
+
 ## 1.9.0
 
 **Changed**

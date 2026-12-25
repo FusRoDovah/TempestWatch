@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import Any
 
 from tempesttrack.core.errors import AppError
-from tempesttrack.core.models import Credits, Meta, Role, Voice, genre
+from tempesttrack.core.models import Credits, Meta, Relation, Role, Voice, genre
 from tempesttrack.providers.base import Provider, Section, staff, whole, year_of
 from tempesttrack.providers.http import Client, ServiceError
 
@@ -36,6 +36,7 @@ class TMDB(Provider):
     sections = (Section("trending", "Trending Now"), Section("popular", "Most Popular"), Section("top", "Top Rated"),
                 Section("upcoming", "Upcoming"), Section("recent", "Now Playing"))
     genres = tuple(sorted(_GENRES.values()))
+    related_at_once = 1
 
     def __init__(self, key: Callable[[], str | None]) -> None:
         self._client = Client(self.name, 0.05)
@@ -94,7 +95,23 @@ class TMDB(Provider):
         meta.country = next(iter(row.get("origin_country") or []), None)
         if row.get("imdb_id"):
             meta.ids["imdb"] = row["imdb_id"]
+        try:
+            meta.relations = self._collection(row)
+        except ServiceError:
+            pass  # the movie itself is known; related() asks again
         return meta
+
+    def related(self, kind: str, external_ids: list[str]) -> dict[str, list[Relation]]:
+        return {one: self._collection(self._get(f"movie/{int(one)}")) for one in external_ids}
+
+    def _collection(self, movie: dict[str, Any]) -> list[Relation]:
+        """The other movies of the series. TMDB does not say which one is a sequel of which."""
+        if not movie.get("belongs_to_collection"):
+            return []
+        parts = self._get(f"collection/{int(movie['belongs_to_collection']['id'])}").get("parts") or []
+        return [Relation(self.id, str(row["id"]), "movie", row["title"], "same series",
+                         f"{IMAGES}/w500{row['poster_path']}" if row.get("poster_path") else None)
+                for row in parts if row["id"] != movie["id"] and not row.get("adult")]
 
     def credits(self, kind: str, external_id: str) -> Credits:
         row = self._get(f"movie/{int(external_id)}/credits")

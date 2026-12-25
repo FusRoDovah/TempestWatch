@@ -148,4 +148,13 @@ STEPS: list[str] = [
         title_id TEXT REFERENCES titles ON DELETE CASCADE
     );
     """,
+    """
+    -- When a service was last asked for the related titles. Not part of a backup: it is simply asked again.
+    CREATE TABLE relations_checked (
+        title_id TEXT PRIMARY KEY REFERENCES titles ON DELETE CASCADE,
+        at TEXT NOT NULL
+    );
+    INSERT INTO relations_checked
+        SELECT id, coalesce(fetched_at, created_at) FROM titles WHERE id IN (SELECT title_id FROM relations);
+    """,
 ]
