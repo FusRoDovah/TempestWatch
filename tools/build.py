@@ -1,4 +1,4 @@
-"""Builds the release: a folder with TempestWatch.exe that needs no Python, packed as a ZIP file.
+"""Builds the release: a folder with TempestTrack.exe that needs no Python, packed as a ZIP file.
 
     .venv\\Scripts\\python tools\\build.py
 """
@@ -16,12 +16,12 @@ import PyInstaller.__main__
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tempestwatch import APP_NAME, __version__  # noqa: E402
+from tempesttrack import APP_NAME, __version__  # noqa: E402
 
 
 def copy_licenses(folder: Path) -> None:
     """The licence texts of Python, of all packages and of the fonts that the program contains."""
-    shutil.copytree(ROOT / "tempestwatch" / "ui" / "fonts" / "licenses", folder / "fonts")
+    shutil.copytree(ROOT / "tempesttrack" / "ui" / "fonts" / "licenses", folder / "fonts")
     waiting = re.findall(r"^[\w.-]+", (ROOT / "requirements.txt").read_text(encoding="utf-8"), re.MULTILINE)
     done = set()
     for name in waiting:  # grows while it is walked through
@@ -45,13 +45,13 @@ def copy_licenses(folder: Path) -> None:
 
 
 def main() -> None:
-    dist, build, ui = ROOT / "dist", ROOT / "build", ROOT / "tempestwatch" / "ui"
+    dist, build, ui = ROOT / "dist", ROOT / "build", ROOT / "tempesttrack" / "ui"
     build.mkdir(exist_ok=True)
     start = build / "start.py"
-    start.write_text("from tempestwatch.app import main\n\nmain()\n", encoding="utf-8")
+    start.write_text("from tempesttrack.app import main\n\nmain()\n", encoding="utf-8")
     PyInstaller.__main__.run([
         str(start), "--name", APP_NAME, "--windowed", "--noconfirm", "--clean", "--paths", str(ROOT),
-        "--icon", str(ui / "icon.ico"), "--add-data", f"{ui};tempestwatch/ui", "--collect-submodules", "tempestwatch",
+        "--icon", str(ui / "icon.ico"), "--add-data", f"{ui};tempesttrack/ui", "--collect-submodules", "tempesttrack",
         "--collect-data", "tempest_themes", "--exclude-module", "tkinter", "--exclude-module", "pytest",
         "--distpath", str(dist), "--workpath", str(build), "--specpath", str(build)])
     folder = dist / APP_NAME

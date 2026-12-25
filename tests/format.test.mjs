@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { day, fold, matches, percent, progressText, size, soon, sorted, statusName } from '../tempestwatch/ui/js/format.js';
+import { day, fold, matches, percent, progressText, size, soon, sorted, statusName } from '../tempesttrack/ui/js/format.js';
 
 test('progress', () => {
   assert.equal(progressText({ kind: 'anime', progress: 18, units: 24 }), 'Ep 18 / 24');

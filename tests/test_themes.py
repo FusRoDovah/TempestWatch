@@ -2,10 +2,10 @@ import json
 
 import pytest
 
-from tempestwatch.api import Api
-from tempestwatch.core import paths
-from tempestwatch.core.errors import AppError
-from tempestwatch.server import Server
+from tempesttrack.api import Api
+from tempesttrack.core import paths
+from tempesttrack.core.errors import AppError
+from tempesttrack.server import Server
 from tempest_themes import ThemeStore
 
 from tests.test_server import ask

@@ -23,7 +23,7 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: Check that the tag fits the version
         shell: bash
-        run: test "v$(python -c 'import tempestwatch; print(tempestwatch.__version__)')" = "$GITHUB_REF_NAME"
+        run: test "v$(python -c 'import tempesttrack; print(tempesttrack.__version__)')" = "$GITHUB_REF_NAME"
       - name: Test
         run: |
           python -m pytest -q
@@ -39,4 +39,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           awk '/^## /{n++; next} n==1' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "TempestWatch ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "TempestTrack ${GITHUB_REF_NAME#v}" --notes-file notes.md

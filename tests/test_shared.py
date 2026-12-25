@@ -1,8 +1,8 @@
 import json
 from datetime import date, timedelta
 
-from tempestwatch.core.models import Episode, Meta
-from tempestwatch.services.shared import Shared
+from tempesttrack.core.models import Episode, Meta
+from tempesttrack.services.shared import Shared
 
 
 def day(offset):

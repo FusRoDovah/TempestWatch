@@ -1,12 +1,12 @@
 import pytest
 
-from tempestwatch.core.errors import AppError, OfflineError
-from tempestwatch.core.models import Credits, Meta, Person, Role, Voice
-from tempestwatch.providers.base import Provider, staff
-from tempestwatch.providers.kitsu import Kitsu
-from tempestwatch.providers.tmdb import TMDB
-from tempestwatch.providers.tvmaze import TVmaze
-from tempestwatch.services.metadata import Metadata
+from tempesttrack.core.errors import AppError, OfflineError
+from tempesttrack.core.models import Credits, Meta, Person, Role, Voice
+from tempesttrack.providers.base import Provider, staff
+from tempesttrack.providers.kitsu import Kitsu
+from tempesttrack.providers.tmdb import TMDB
+from tempesttrack.providers.tvmaze import TVmaze
+from tempesttrack.services.metadata import Metadata
 
 
 def test_staff_joins_jobs_and_puts_the_main_ones_first():

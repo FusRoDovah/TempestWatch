@@ -1,11 +1,11 @@
 import pytest
 
-from tempestwatch.core.models import Episode, Meta
-from tempestwatch.services.library import Library
-from tempestwatch.services.lists import Lists
-from tempestwatch.services.settings import Settings
-from tempestwatch.services.stats import Stats
-from tempestwatch.storage.database import Database
+from tempesttrack.core.models import Episode, Meta
+from tempesttrack.services.library import Library
+from tempesttrack.services.lists import Lists
+from tempesttrack.services.settings import Settings
+from tempesttrack.services.stats import Stats
+from tempesttrack.storage.database import Database
 
 
 class World:

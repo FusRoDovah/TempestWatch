@@ -12,13 +12,13 @@ import tempfile
 import time
 from pathlib import Path
 
-PROGRAM = Path(__file__).resolve().parents[1] / "dist" / "TempestWatch" / "TempestWatch.exe"
+PROGRAM = Path(__file__).resolve().parents[1] / "dist" / "TempestTrack" / "TempestTrack.exe"
 
 
 def main() -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         process = subprocess.Popen([str(PROGRAM)], env={**os.environ, "TEMPESTWATCH_HOME": folder})
-        log = Path(folder, "tempestwatch.log")
+        log = Path(folder, "tempesttrack.log")
         try:
             for _ in range(90):
                 text = log.read_text(encoding="utf-8") if log.exists() else ""

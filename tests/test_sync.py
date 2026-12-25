@@ -2,11 +2,11 @@ import threading
 
 import pytest
 
-from tempestwatch.core.errors import AppError
-from tempestwatch.core.models import Meta
-from tempestwatch.sync.account import Account, AniListAccount, RemoteEntry
-from tempestwatch.sync.engine import SyncEngine
-from tempestwatch.sync.merge import merge
+from tempesttrack.core.errors import AppError
+from tempesttrack.core.models import Meta
+from tempesttrack.sync.account import Account, AniListAccount, RemoteEntry
+from tempesttrack.sync.engine import SyncEngine
+from tempesttrack.sync.merge import merge
 
 BASE = {"status": "current", "progress": 5, "rating": None, "repeats": 0, "started": None, "completed": None}
 

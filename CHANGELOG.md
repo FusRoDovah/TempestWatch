@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0
+
+**Changed**
+
+- TempestWatch is now called TempestTrack. The program is `TempestTrack.exe`, so shortcuts to the old one have to be made
+  again. Close TempestWatch before you start it
+- Your library, settings and accounts stay as they are, and older backups can still be restored. The data folder keeps its
+  name `TempestWatch`, because TempestPlayer and TempestRead look for it there. “Start with Windows” is carried over
+
 ## 1.8.0
 
 **New**

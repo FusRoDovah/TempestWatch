@@ -5,12 +5,12 @@ import urllib.request
 
 import pytest
 
-from tempestwatch.api import Api
-from tempestwatch.core import paths
-from tempestwatch.core.errors import AppError
-from tempestwatch.server import Server
-from tempestwatch.sync.login import CLIENT_ID, Login
-from tempestwatch.system.secrets import Secrets
+from tempesttrack.api import Api
+from tempesttrack.core import paths
+from tempesttrack.core.errors import AppError
+from tempesttrack.server import Server
+from tempesttrack.sync.login import CLIENT_ID, Login
+from tempesttrack.system.secrets import Secrets
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
 
@@ -78,7 +78,7 @@ def test_login_accepts_only_its_own_page():
     try:
         assert b"access_token" in ask("http://localhost:48129/anilist")[1]
         assert ask("http://localhost:48129/token", "evil")[0] == 403
-        request = urllib.request.Request("http://localhost:48129/token", b"a.b.c", {"X-TempestWatch": "1"})
+        request = urllib.request.Request("http://localhost:48129/token", b"a.b.c", {"X-TempestTrack": "1"})
         assert b"Connected as me" in urllib.request.urlopen(request).read()
         assert got == ["a.b.c"] and login.state()["user"] == "me"
     finally:

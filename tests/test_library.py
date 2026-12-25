@@ -2,9 +2,9 @@ import sqlite3
 
 import pytest
 
-from tempestwatch.core.errors import AppError
-from tempestwatch.core.models import Meta, check_date, fold, today
-from tempestwatch.storage.database import Database
+from tempesttrack.core.errors import AppError
+from tempesttrack.core.models import Meta, check_date, fold, today
+from tempesttrack.storage.database import Database
 
 
 def test_steps_start_and_complete_a_title(world):

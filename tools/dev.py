@@ -1,4 +1,4 @@
-"""Serves TempestWatch for a normal browser, to work on the interface.
+"""Serves TempestTrack for a normal browser, to work on the interface.
 
     .venv\\Scripts\\python tools\\dev.py <data folder> [port]
 """
@@ -9,9 +9,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tempestwatch.api import Api  # noqa: E402
-from tempestwatch.core import paths  # noqa: E402
-from tempestwatch.server import Server  # noqa: E402
+from tempesttrack.api import Api  # noqa: E402
+from tempesttrack.core import paths  # noqa: E402
+from tempesttrack.server import Server  # noqa: E402
 
 folder = Path(sys.argv[1]).resolve()
 folder.mkdir(parents=True, exist_ok=True)

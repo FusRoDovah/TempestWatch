@@ -1,14 +1,16 @@
-# TempestWatch
+# TempestTrack
+
+Known as TempestWatch until version 1.8.
 
 Windows app to track anime, manga, TV shows and movies. Your library is a file on your own computer and also works
 without internet.
 
 ## Start
 
-Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestWatch/releases/latest), unpack it and start
-`TempestWatch.exe`. Windows may warn about an unknown publisher, because the program is not signed: “More info”, then “Run anyway”.
+Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestTrack/releases/latest), unpack it and start
+`TempestTrack.exe`. Windows may warn about an unknown publisher, because the program is not signed: “More info”, then “Run anyway”.
 
-From source, with Python 3.12 or newer: start `TempestWatch.bat`.
+From source, with Python 3.12 or newer: start `TempestTrack.bat`.
 
 ## What works
 
@@ -44,11 +46,11 @@ Without a TMDB key you can still add movies by hand.
 
 ## AniList
 
-TempestWatch keeps status, progress, volumes, ratings, repeats and dates of your anime and manga the same on both sides.
+TempestTrack keeps status, progress, volumes, ratings, repeats and dates of your anime and manga the same on both sides.
 
 1. Open “Providers”, choose “Connect AniList”, then “Open AniList”.
 2. Log in at AniList in your browser and allow the access.
-3. Back in TempestWatch, choose “Sync now”. You see every change before anything happens.
+3. Back in TempestTrack, choose “Sync now”. You see every change before anything happens.
 
 After the first sync you can switch on automatic syncing.
 
@@ -62,12 +64,12 @@ After the first sync you can switch on automatic syncing.
 - You can also bring over a public list once by its user name, without connecting.
 
 AniList is free for non-commercial use, but its [terms](https://docs.anilist.co/guide/terms-of-use) do not allow the data to be used
-for trackers that compete with it. This is why TempestWatch contacts AniList only for your own account, or when you import a
+for trackers that compete with it. This is why TempestTrack contacts AniList only for your own account, or when you import a
 public list, and takes its normal anime and manga data from Kitsu.
 
 ## Video files
 
-In the settings, under “Video Files”, choose the folders with your videos. TempestWatch recognises episodes and movies by their
+In the settings, under “Video Files”, choose the folders with your videos. TempestTrack recognises episodes and movies by their
 names, with the same rules as TempestPlayer:
 
 - `Show S01E02 - Title.mkv`, `Show 1x02.mkv`, `[Group] Show - 02.mkv`, `Show/Season 1/02 - Title.mkv`
@@ -79,7 +81,7 @@ title and use “More actions”, “Choose video files”. There you can also s
 
 - Files are only read. Nothing is renamed, moved or uploaded.
 - The folders are looked through at the start and every 10 minutes. Files of a drive that is not connected stay known.
-- Other players do not report what you watched. When you come back after at least three minutes, TempestWatch asks whether to mark
+- Other players do not report what you watched. When you come back after at least three minutes, TempestTrack asks whether to mark
   the episode. TempestPlayer reports it by itself, see below.
 - Folders and player are stored in `videos.json` on this computer and are not part of a backup.
 
@@ -90,17 +92,17 @@ in its settings. Then:
 
 - Episodes and films you finish in TempestPlayer are counted here: files of its video library, and episodes streamed from its
   plugins. The first time, this includes everything it already counts as watched, without a date.
-- What TempestWatch counts as watched is marked in the video library of TempestPlayer.
+- What TempestTrack counts as watched is marked in the video library of TempestPlayer.
 - Progress is never taken back on either side, and a movie only gets another viewing when it was really played again.
 - A title that is not in your library is never added by itself. The dashboard says that TempestPlayer played something, and you
   choose the title, find and add it, or say that it is not for your library. Later episodes then go there by themselves.
 - Neither program needs the other to run. They leave files for each other in the folder `TempestPlayer` in the data folder.
-  The settings of TempestWatch can switch the sync off here as well.
+  The settings of TempestTrack can switch the sync off here as well.
 
 ## TempestRead
 
 [TempestRead](https://github.com/FusRoDovah/TempestRead) sends progress to AniList for titles that AniList knows, and those
-reach TempestWatch through your AniList account. Titles that you follow online in TempestRead and that AniList does not know
+reach TempestTrack through your AniList account. Titles that you follow online in TempestRead and that AniList does not know
 (or that you keep away from AniList there) come here directly:
 
 - They are added once, as manga, manhwa, manhua, webtoon or light novel, and their chapter progress moves forward as you read.
@@ -108,7 +110,7 @@ reach TempestWatch through your AniList account. Titles that you follow online i
 - Neither program needs the other to run. TempestRead leaves files in the folder `TempestRead` in the data folder; switch it
   off with “Sync with TempestRead” in the settings here, or with “Send to TempestWatch” in TempestRead.
 
-Everything that is read is one category for AniList and MyAnimeList, “Manga”. TempestWatch shows it in categories: light
+Everything that is read is one category for AniList and MyAnimeList, “Manga”. TempestTrack shows it in categories: light
 novels by their format, manhwa and manhua by their country of origin. Change the category of a title with “Edit title”, for
 example to Webtoon. Each category with titles gets its own page under Manga.
 
@@ -117,7 +119,7 @@ example to Webtoon. Each category with titles gets its own page under Manga.
 Windows tells you when a new episode or chapter of a title with the status “watching” or “reading” is out. In the settings, under
 “Notifications”, you can add planned titles or switch it off.
 
-- TempestWatch has to be running. “Keep running when closed” keeps it as an icon next to the clock when you close the window, and
+- TempestTrack has to be running. “Keep running when closed” keeps it as an icon next to the clock when you close the window, and
   “Start with Windows” starts it that way. To quit, right-click the icon.
 - The times come from the services. If only the day is known, you are told at 9 in the morning.
 - Releases from the last two days are told later if the computer was off. What you have marked as watched is left out.
@@ -135,7 +137,7 @@ On the page “Settings”. You see what a file contains before anything is chan
 
 ## Your files
 
-Everything is in `%LOCALAPPDATA%\TempestWatch`:
+Everything is in `%LOCALAPPDATA%\TempestWatch`, still with the former name, so that older libraries, TempestPlayer and TempestRead keep working:
 
 | File | Content |
 |---|---|
@@ -143,17 +145,17 @@ Everything is in `%LOCALAPPDATA%\TempestWatch`:
 | `covers` | Downloaded covers and your own |
 | `backups` | Safety copies, made daily and before every sync, import and update of the database |
 | `videos.json` | Your video folders and the player |
-| `TempestPlayer` | What TempestPlayer and TempestWatch tell each other |
+| `TempestPlayer` | What TempestPlayer and TempestTrack tell each other |
 | `keys.dat` | Keys and accounts, encrypted by Windows for your user account |
-| `tempestwatch.log` | Problems, for bug reports |
+| `tempesttrack.log` | Problems, for bug reports |
 
-TempestWatch has no telemetry. Search words and looked-up titles go to the services above, covers are loaded from them, and list
+TempestTrack has no telemetry. Search words and looked-up titles go to the services above, covers are loaded from them, and list
 entries go to AniList if you connect it. “Settings”, “Privacy” switches all of this off.
 
-For TempestHome, Watch keeps `%APPDATA%\Tempest\activity\tempestwatch.json` up to date: what you are watching, and the
+For TempestHome, Track keeps `%APPDATA%\Tempest\activity\tempestwatch.json` up to date: what you are watching, and the
 releases of the titles you watch or plan from two weeks back to eight weeks ahead. TempestHome shows them on its dashboard
 and in its calendar. The file stays on this computer; “Share with TempestHome” in “Settings”, “Privacy” switches it off and
-removes it. TempestWatch works the same without TempestHome.
+removes it. TempestTrack works the same without TempestHome.
 
 ## Not there yet
 
@@ -170,24 +172,24 @@ py -3 -m venv .venv
 .venv\Scripts\python -m pytest -q
 node --test "tests/*.mjs"
 .venv\Scripts\python tools\dev.py build\data 48200     (the interface in a normal browser, with its own data)
-.venv\Scripts\python tools\build.py                    (dist\TempestWatch-…-windows-x64.zip)
+.venv\Scripts\python tools\build.py                    (dist\TempestTrack-…-windows-x64.zip)
 ```
 
 | Folder | Content |
 |---|---|
-| `tempestwatch/core` | Models, checks, paths |
-| `tempestwatch/storage` | Database and migrations |
-| `tempestwatch/services` | Library, lists, statistics, metadata, covers, import and export |
-| `tempestwatch/providers` | One file for each metadata service. A new one is a subclass of `Provider` |
-| `tempestwatch/sync` | Sync. A new list service is a subclass of `Account` |
-| `tempestwatch/ui` | The interface, plain JavaScript without a build step |
+| `tempesttrack/core` | Models, checks, paths |
+| `tempesttrack/storage` | Database and migrations |
+| `tempesttrack/services` | Library, lists, statistics, metadata, covers, import and export |
+| `tempesttrack/providers` | One file for each metadata service. A new one is a subclass of `Provider` |
+| `tempesttrack/sync` | Sync. A new list service is a subclass of `Account` |
+| `tempesttrack/ui` | The interface, plain JavaScript without a build step |
 
-A release is made by a tag: raise `__version__` in `tempestwatch/__init__.py`, describe it in `CHANGELOG.md`, and push a tag such
+A release is made by a tag: raise `__version__` in `tempesttrack/__init__.py`, describe it in `CHANGELOG.md`, and push a tag such
 as `v1.1.0`.
 
 ## License
 
-TempestWatch is free software under the [GNU General Public License, version 3](LICENSE). The licenses of the parts it contains
+TempestTrack is free software under the [GNU General Public License, version 3](LICENSE). The licenses of the parts it contains
 are in the folder `licenses` of every release.
 
 Interface fonts: Space Grotesk, Space Mono (SIL Open Font License), Ubuntu (Ubuntu Font Licence), Material Symbols (Apache License 2.0).

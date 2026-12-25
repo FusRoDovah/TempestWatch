@@ -5,12 +5,12 @@ import time
 
 import pytest
 
-from tempestwatch.core.errors import AppError
-from tempestwatch.core.models import Meta
-from tempestwatch.services import videos as module
-from tempestwatch.services.backup import Backup
-from tempestwatch.services.video_names import read_name, read_title, title_key
-from tempestwatch.services.videos import Videos
+from tempesttrack.core.errors import AppError
+from tempesttrack.core.models import Meta
+from tempesttrack.services import videos as module
+from tempesttrack.services.backup import Backup
+from tempesttrack.services.video_names import read_name, read_title, title_key
+from tempesttrack.services.videos import Videos
 
 # The same table as in TempestPlayer, so that both programs recognise the same files.
 NAMES = {

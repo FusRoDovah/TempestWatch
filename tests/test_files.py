@@ -3,11 +3,11 @@ import json
 
 import pytest
 
-from tempestwatch.core.errors import AppError
-from tempestwatch.core.models import Meta
-from tempestwatch.services import mal_xml
-from tempestwatch.services.backup import Backup
-from tempestwatch.storage.database import Database
+from tempesttrack.core.errors import AppError
+from tempesttrack.core.models import Meta
+from tempesttrack.services import mal_xml
+from tempesttrack.services.backup import Backup
+from tempesttrack.storage.database import Database
 from tests.conftest import World
 
 XML = b"""<?xml version="1.0" encoding="UTF-8" ?><myanimelist><myinfo><user_export_type>1</user_export_type></myinfo>

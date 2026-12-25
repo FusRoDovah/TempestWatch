@@ -4,7 +4,7 @@ A backup is one JSON file in UTF-8.
 
 ```json
 {
-  "app": "TempestWatch",
+  "app": "TempestTrack",
   "format": 1,
   "version": "1.0.0",
   "exported_at": "2026-12-20T10:00:00Z",
@@ -12,11 +12,13 @@ A backup is one JSON file in UTF-8.
 }
 ```
 
-`format` rises only when older versions could no longer read the file. TempestWatch rejects files with a higher number than it knows,
+`app` is `TempestWatch` in backups made before 1.9.0. Both names are read.
+
+`format` rises only when older versions could no longer read the file. TempestTrack rejects files with a higher number than it knows,
 unknown columns, and damaged links between the tables, before anything is changed.
 
 `tables` contains the tables of the database, each as a list of rows with the column names as keys. The columns are described in
-[migrations.py](../tempestwatch/storage/migrations.py).
+[migrations.py](../tempesttrack/storage/migrations.py).
 
 | Table | Content |
 |---|---|

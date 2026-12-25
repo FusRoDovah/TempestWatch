@@ -1,12 +1,12 @@
-"""What TempestRead tells TempestWatch through files: followed titles that AniList does not know."""
+"""What TempestRead tells TempestTrack through files: followed titles that AniList does not know."""
 
 import json
 
 import pytest
 
-from tempestwatch.core.errors import AppError
-from tempestwatch.core.models import Meta, category_of
-from tempestwatch.services.reading import Reading
+from tempesttrack.core.errors import AppError
+from tempesttrack.core.models import Meta, category_of
+from tempesttrack.services.reading import Reading
 
 
 @pytest.fixture

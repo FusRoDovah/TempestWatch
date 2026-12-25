@@ -2,9 +2,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from tempestwatch.core.models import Episode, Meta
-from tempestwatch.services.alerts import Alerts
-from tempestwatch.system import autostart
+from tempesttrack.core.models import Episode, Meta
+from tempesttrack.services.alerts import Alerts
+from tempesttrack.system import autostart
 
 ZONE = timezone(timedelta(hours=1))
 NOON = datetime(2030, 5, 10, 12, 0, tzinfo=ZONE)
@@ -100,7 +100,7 @@ def test_only_news_about_followed_titles(world, alerts):
 
 def test_start_with_windows(monkeypatch, tmp_path):
     import winreg
-    monkeypatch.setattr(autostart, "KEY", r"Software\TempestWatchTest")
+    monkeypatch.setattr(autostart, "KEY", r"Software\TempestTrackTest")
     try:
         assert not autostart.is_on() and not autostart.possible()
         autostart.switch(True)
@@ -115,5 +115,18 @@ def test_start_with_windows(monkeypatch, tmp_path):
         autostart.switch(False)
         autostart.switch(False)
         assert not autostart.is_on()
+        autostart.repair()
+        assert not autostart.is_on()  # stays off
+
+        def former():
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, autostart.KEY) as key:
+                winreg.SetValueEx(key, "TempestWatch", 0, winreg.REG_SZ, "old.exe")
+        former()
+        assert autostart.is_on()
+        autostart.repair()
+        assert "new.exe" in autostart._stored() and autostart._stored("TempestWatch") is None
+        former()
+        autostart.switch(False)
+        assert not autostart.is_on()
     finally:
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\TempestWatchTest")
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\TempestTrackTest")

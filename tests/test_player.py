@@ -1,14 +1,14 @@
-"""What TempestPlayer and TempestWatch tell each other through files."""
+"""What TempestPlayer and TempestTrack tell each other through files."""
 
 import json
 
 import pytest
 
-from tempestwatch.core.errors import AppError
-from tempestwatch.core.models import Meta
-from tempestwatch.services.player import Player, _fitting
-from tempestwatch.services.video_names import title_key
-from tempestwatch.services.videos import Videos
+from tempesttrack.core.errors import AppError
+from tempesttrack.core.models import Meta
+from tempesttrack.services.player import Player, _fitting
+from tempesttrack.services.video_names import title_key
+from tempesttrack.services.videos import Videos
 
 
 @pytest.fixture
@@ -164,7 +164,7 @@ def test_the_window_listens_and_answers(tmp_path, monkeypatch):
     import threading
     import time
 
-    from tempestwatch import api as module
+    from tempesttrack import api as module
     monkeypatch.setattr(module, "LISTEN_EVERY", 0.05)
     api = module.Api(tmp_path, open_url=lambda url: None)
     try:
