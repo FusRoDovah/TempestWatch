@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import sys
-import winreg
+
+try:
+    import winreg
+except ImportError:  # the phone app
+    winreg = None
 
 from tempesttrack import APP_NAME, FORMER_NAME
 
@@ -21,6 +25,8 @@ def command() -> str:
 
 
 def _stored(name: str = APP_NAME) -> str | None:
+    if not winreg:
+        return None
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, KEY) as key:
             return str(winreg.QueryValueEx(key, name)[0])

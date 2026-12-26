@@ -88,7 +88,8 @@ export function titleTable(list, actions = null) {
     h('tbody', {}, list.map((card, at) => h('tr', withMenu(card),
       h('td', {}, h('a', { href: titleLink(card), class: 'cell' }, h('span', { class: 'tiny' }, cover(card, 'thumb')),
         h('span', { class: 'grow' }, h('span', { class: 'title' }, card.name),
-          h('span', { class: 'small faint one-line' }, [KINDS[card.kind].one, card.year, card.format !== 'Movie' && card.format].filter(Boolean).join(' · '))))),
+          h('span', { class: 'small faint one-line phone-hide' }, [KINDS[card.kind].one, card.year, card.format !== 'Movie' && card.format].filter(Boolean).join(' · ')),
+          h('span', { class: `mono phone-only status ${card.status}` }, progressText(card))))),
       h('td', {}, h('span', { class: `mono status ${card.status}` }, statusName(card.kind, card.status))),
       h('td', {}, h('span', { class: 'mono' }, progressText(card))),
       h('td', { class: 'number mono' }, score(card.rating) ?? '–'),
@@ -143,7 +144,7 @@ export function foundCard(found) {
       h('span', { class: 'small soft one-line' }, found.because ? `You like ${found.because}` : facts.filter(Boolean).slice(0, 3).join(' · ')),
       h('div', { class: 'foot' }, card
         ? h('span', { class: `mono status ${card.status}` }, `${statusName(card.kind, card.status)} ✓`)
-        : [button('Add to library', add, { style: 'small', symbol: 'add' }),
+        : [button(['Add', h('span', { class: 'phone-hide' }, ' to library')], add, { style: 'small', symbol: 'add' }),
           iconButton('more_horiz', `Choose a status for ${found.name}`, (event) => menu(event.currentTarget, statusesOf(found.kind).map((status) =>
             [STATUS_ICONS[status], statusName(found.kind, status), () => add(null, status)])), 'plain small')])));
 }

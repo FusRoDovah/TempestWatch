@@ -3,7 +3,7 @@
 import { call } from '../api.js';
 import { attempt, button, confirm, dialog, h, icon, labelled, loading, notice, select, toast, toggle } from '../dom.js';
 import { KINDS, ago, day, number, plural, score, statusName } from '../format.js';
-import { reload, setting, store } from '../store.js';
+import { android, reload, setting, store } from '../store.js';
 
 const FIELDS = { status: 'Status', progress: 'Progress', volumes: 'Volumes', rating: 'Rating', repeats: 'Repeats', started: 'Started', completed: 'Completed' };
 
@@ -76,7 +76,7 @@ export function syncDialog(user = null) {
       });
       await reload();
       box.replaceChildren(h('p', {}, `Done: ${plural(result.done, 'title')}.`), ...(result.problems.length ? [notice(result.problems.join('\n'), true)] : []),
-        h('p', { class: 'small soft' }, 'Covers are loaded in the background and stay on this computer.'));
+        h('p', { class: 'small soft' }, `Covers are loaded in the background and stay on this ${android() ? 'phone' : 'computer'}.`));
       if (!window_.isConnected) toast(`Sync finished: ${plural(result.done, 'title')}`);
     } catch (problem) {
       box.replaceChildren(notice(problem.message, true));
@@ -149,7 +149,7 @@ export function providers(view) {
         h('p', { class: 'soft' }, 'Status, progress, volumes, ratings, repeats and dates are kept the same on both sides. You see every change before the first sync. Notes are not sent, because AniList shows them publicly.'),
         h('div', { class: 'actions', style: 'flex-wrap: wrap' }, button('Sync now', () => syncDialog().addEventListener('close', refresh), { style: 'primary', symbol: 'sync' }),
           button('Disconnect', async () => {
-            if (!await confirm('Disconnect AniList?', 'Both lists stay as they are. The access is deleted from this computer.', 'Disconnect')) return;
+            if (!await confirm('Disconnect AniList?', `Both lists stay as they are. The access is deleted from this ${android() ? 'phone' : 'computer'}.`, 'Disconnect')) return;
             if (await attempt(async () => { await call('disconnect'); return true; })) { const boot = await call('boot'); store.settings = boot.settings; refresh(); }
           }),
           h('span', { class: 'small soft' }, account.last ? `Last sync ${ago(account.last.at)} · ${plural(account.linked, 'title')} linked` : 'Not synced yet')),
@@ -174,7 +174,7 @@ export function providers(view) {
       return {
         content: [h('ol', { class: 'steps' }, h('li', {}, 'Create a free account at ', h('a', { class: 'link', href: 'https://www.themoviedb.org/signup' }, 'TMDB'), '.'),
           h('li', {}, 'Ask for a key for personal use in the ', h('a', { class: 'link', href: 'https://www.themoviedb.org/settings/api' }, 'API settings'), '.'), h('li', {}, 'Paste the key or the read access token here.')),
-        labelled(provider.key_name, field), h('p', { class: 'small soft' }, 'Windows encrypts the key for your user account. It is never part of a backup.')],
+        labelled(provider.key_name, field), h('p', { class: 'small soft' }, `${android() ? 'The key is stored encrypted on this phone.' : 'Windows encrypts the key for your user account.'} It is never part of a backup.`)],
         end: [provider.ready && button('Delete key', () => save(''), { style: 'danger' }), button('Check and save', () => field.value.trim() && save(field.value), { style: 'primary' })].filter(Boolean),
       };
     });
@@ -187,7 +187,7 @@ export function providers(view) {
     const state = (provider) => (!settings.online ? ['OFF', 'warm'] : provider.ready ? ['READY', 'good'] : provider.key_name ? ['KEY MISSING', 'warm'] : ['NOT CONNECTED', 'faint']);
     view.header('Metadata Providers', 'Sources of covers and details, and list sync', button('Delete cached answers', async () => {
       if (await attempt(async () => { await call('clear_cache'); return true; })) toast('Search results and shelves will be loaded again');
-    }));
+    }, { symbol: 'refresh' }));
     view.content([
       !settings.online && notice('Connections to metadata services are switched off.', false, button('Switch on', async () => { await setting('online', true); draw(); })),
       h('div', { class: 'columns' }, anilist(), store.providers.map((provider) => {

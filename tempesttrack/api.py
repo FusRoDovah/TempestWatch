@@ -6,6 +6,8 @@ import base64
 import binascii
 import logging
 import os
+import re
+import socket
 import threading
 import webbrowser
 from collections.abc import Callable
@@ -20,6 +22,7 @@ from tempesttrack.core.models import check_kind, now, today
 from tempesttrack.providers.anilist import AniList, AniListApi
 from tempesttrack.providers.kitsu import Kitsu
 from tempesttrack.providers.tmdb import TMDB
+from tempesttrack.devices.service import Devices
 from tempesttrack.providers.tvmaze import TVmaze
 from tempesttrack.services import mal_xml
 from tempesttrack.services.alerts import Alerts
@@ -50,6 +53,8 @@ LOOK_EVERY = 600  # seconds between two looks into the video folders
 WAKE_EVERY = 1800  # seconds between two rounds of background work
 AUTO_SYNC_DELAY = 20
 AUTO_SYNC_EVERY = 1800
+DEVICE_SYNC_DELAY = 8
+DEVICE_SYNC_EVERY = 300
 
 
 class Api:
@@ -58,11 +63,13 @@ class Api:
                  choose: Callable[[str], str | None] | None = None,
                  notify: Callable[[str, str, str | None], bool] | None = None,
                  on_setting: Callable[[], None] = lambda: None,
-                 on_theme: Callable[[], None] | None = None, themes_root: Path | None = None) -> None:
+                 on_theme: Callable[[], None] | None = None, themes_root: Path | None = None, device: Any = None) -> None:
+        """device: the phone the program runs on (android/app/src/main/python/tempest_android.py), None on a PC."""
         self._folder = folder
+        self._device = device
         self._db = Database(folder / "library.db")
         self._settings = Settings(self._db)
-        self._secrets = Secrets(folder / "keys.dat")
+        self._secrets = Secrets(folder / "keys.dat", device and device.cipher)
         self._library = Library(self._db, self._settings)
         self._lists = Lists(self._db)
         self._stats = Stats(self._db, self._library)
@@ -99,6 +106,11 @@ class Api:
         self._edited = threading.Event()  # the library changed, which TempestPlayer should know
         self._version = 0  # grows when background work changed the library
         self._library.on_change(self._library_changed)
+        self._devices = Devices(self._db, self._library, self._settings, self._secrets,
+                                device.name if device else socket.gethostname(), self._other_device_changed)
+        self._device_soon = threading.Event()
+        self._device_hurry = threading.Event()
+        self._round = threading.Lock()
 
     # Background work
 
@@ -110,24 +122,73 @@ class Api:
         threading.Thread(target=self._background, daemon=True, name="background").start()
         if self._notify:
             threading.Thread(target=self._tell_releases, daemon=True, name="alerts").start()
-        threading.Thread(target=self._look_for_videos, daemon=True, name="videos").start()
-        threading.Thread(target=self._share, daemon=True, name="share").start()
         if self._on_theme:
             self._themes.watch(self._on_theme)
-        threading.Thread(target=self._listen_to_player, daemon=True, name="player").start()
+        if self._device:  # a phone has no folders with videos and no other Tempest apps to talk to
+            threading.Thread(target=self._sync_with_computer, daemon=True, name="computer").start()
+        else:
+            threading.Thread(target=self._look_for_videos, daemon=True, name="videos").start()
+            threading.Thread(target=self._share, daemon=True, name="share").start()
+            threading.Thread(target=self._listen_to_player, daemon=True, name="player").start()
+            self._devices.listen()
         if self._settings.get("sync_auto"):
             self._schedule_sync(5)
 
     def _tell_releases(self) -> None:
         while not self._stop.wait(TELL_EVERY):
             try:
-                notice, spots = self._alerts.due()
-                if not notice or self._notify(notice.head, notice.text, notice.page):
-                    self._alerts.told(spots)
+                self._tell_now()
             except Exception:
                 if self._stop.is_set():
                     return  # the library was closed in the middle of it
                 log.exception("Looking for releases failed")
+
+    def _tell_now(self) -> None:
+        notice, spots = self._alerts.due()
+        if not notice or self._notify(notice.head, notice.text, notice.page):
+            self._alerts.told(spots)
+
+    def _sync_with_computer(self) -> None:
+        """On the phone: at the start, after changes, and now and then. A computer that is off is nothing special."""
+        while not self._stop.is_set():
+            self._device_soon.clear()
+            self._device_hurry.clear()
+            self._sync_quietly()
+            if self._device_soon.wait(DEVICE_SYNC_EVERY):
+                self._device_hurry.wait(DEVICE_SYNC_DELAY)  # several changes in a row are one sync
+
+    def _sync_quietly(self) -> None:
+        try:
+            if self._devices.known():
+                self._devices.sync()
+        except AppError as problem:
+            log.info("Sync with the computer: %s", problem)
+        except Exception:
+            if not self._stop.is_set():
+                log.exception("The sync with the computer failed")
+
+    def _other_device_changed(self) -> None:
+        self._version += 1
+        self._wake.set()  # covers of new titles
+        if self._device and self._settings.get("sync_auto"):
+            self._schedule_sync(AUTO_SYNC_DELAY)
+
+    def _visit(self) -> None:
+        """One round of everything, for the times Android wakes the app without showing it."""
+        self._sync_quietly()
+        if self._settings.get("online"):
+            self._look_online()
+        if self._notify:
+            self._tell_now()
+
+    def _look_online(self) -> bool:
+        """Covers, new data and related titles. Returns whether it is worth looking again at once."""
+        with self._round:
+            changed = self._covers.load_missing(self._stop) if self._settings.get("online") else 0
+            self._version += bool(changed)
+            changed = self._metadata.refresh_due(self._stop) + self._metadata.relate_due(self._stop)
+            self._version += bool(changed)
+            return bool(changed)
 
     def _share(self) -> None:
         while not self._stop.is_set():
@@ -182,11 +243,7 @@ class Api:
     def _background(self) -> None:
         while not self._stop.is_set():
             try:
-                changed = self._covers.load_missing(self._stop) if self._settings.get("online") else 0
-                self._version += bool(changed)
-                changed = self._metadata.refresh_due(self._stop) + self._metadata.relate_due(self._stop)
-                self._version += bool(changed)
-                if changed:
+                if self._look_online():
                     continue  # new pictures may be known now
             except Exception:
                 if self._stop.is_set():
@@ -198,6 +255,7 @@ class Api:
     def _library_changed(self) -> None:
         self._edited.set()
         self._wake.set()
+        self._device_soon.set()
         if self._settings.get("sync_auto"):
             self._schedule_sync(AUTO_SYNC_DELAY)
 
@@ -227,6 +285,9 @@ class Api:
         self._cancel.set()
         self._wake.set()
         self._look.set()
+        self._device_hurry.set()
+        self._device_soon.set()
+        self._devices.close()
         self._login.cancel()
         if self._sync_timer:
             self._sync_timer.cancel()
@@ -265,7 +326,7 @@ class Api:
 
     def boot(self) -> dict[str, Any]:
         log.info("Interface loaded")
-        return {"version": __version__, "settings": self._settings.all(), "counts": self._library.counts(),
+        return {"version": __version__, "platform": "android" if self._device else "windows", "settings": self._settings.all(), "counts": self._library.counts(),
                 "providers": self._metadata.overview(), "account": self._account.user()}
 
     def status(self) -> dict[str, Any]:
@@ -521,6 +582,45 @@ class Api:
         self._plan = None
         return self._run_job("sync", lambda: self._sync.apply(plan, self._report, self._cancel))
 
+    # The user's other devices
+
+    def devices(self) -> dict[str, Any]:
+        return self._devices.state()
+
+    def open_pairing(self) -> dict[str, Any]:
+        """On the computer: show a code for the phone."""
+        return self._devices.open_pairing()
+
+    def close_pairing(self) -> None:
+        self._devices.close_pairing()
+
+    def forget_device(self, device_id: str) -> dict[str, Any]:
+        self._devices.forget(device_id)
+        if not self._device:
+            self._devices.listen()
+        return self._devices.state()
+
+    def find_computers(self) -> list[dict[str, Any]]:
+        return self._devices.find()
+
+    def pair(self, address: str, code: str) -> str:
+        return self._devices.pair(address, code)
+
+    def sync_devices(self) -> dict[str, Any]:
+        return self._run_job("devices", self._devices.sync)
+
+    def sync_devices_soon(self) -> None:
+        """The app came to the front or goes away."""
+        self._device_hurry.set()
+        self._device_soon.set()
+
+    # The phone
+
+    def device_screen(self, background: str) -> None:
+        """The bars of the system get the colour of the theme."""
+        if self._device and re.fullmatch("#[0-9A-Fa-f]{6}", background):
+            self._device.screen(background)
+
     # Notifications and running in the background
 
     def background(self) -> dict[str, Any]:
@@ -537,7 +637,8 @@ class Api:
 
     def test_notice(self) -> None:
         if not self._notify or not self._notify("TempestTrack", "This is how a new episode looks", None):
-            raise AppError("This works only in the window of TempestTrack")
+            raise AppError("Allow notifications for TempestTrack in the settings of the phone" if self._device
+                           else "This works only in the window of TempestTrack")
 
     # Video files on this computer
 
@@ -633,6 +734,8 @@ class Api:
             count = mal_xml.load(self._db, self._library, content, mode == "overwrite")
         else:
             count = self._backup.restore(content, mode == "replace")
+            if mode == "replace":
+                self._devices.library_replaced()
             self._covers.check()
         self._import = None
         self._version += 1
@@ -664,7 +767,7 @@ class Api:
             os.replace(staged, target)
         except OSError as problem:
             raise AppError(f"The file could not be saved: {problem.strerror}") from None
-        return {"path": target, "missing": missing}
+        return {"path": self._device.deliver(Path(target)) if self._device else target, "missing": missing}
 
     def _save_to_exports(self, name: str) -> str:
         folder = self._folder / "exports"

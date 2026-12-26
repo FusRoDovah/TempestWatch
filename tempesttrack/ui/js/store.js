@@ -4,9 +4,11 @@ import { call } from './api.js';
 import { attempt, toast } from './dom.js';
 import { KINDS, statusName } from './format.js';
 
-export const store = { cards: new Map(), files: new Map(), waiting: [], settings: {}, providers: [], account: null, version: '' };
+export const store = { cards: new Map(), files: new Map(), waiting: [], settings: {}, providers: [], account: null, version: '', platform: 'windows' };
 const listeners = new Set();
 
+/** The app on a phone. It has no video files, no other Tempest apps and no window. */
+export const android = () => store.platform === 'android';
 export const onChange = (listener) => listeners.add(listener);
 export const changed = () => listeners.forEach((listener) => listener());
 export const cards = (kind) => [...store.cards.values()].filter((card) => !kind || card.kind === kind);
@@ -14,7 +16,7 @@ export const visible = () => cards().filter((card) => store.settings.kinds.inclu
 
 export async function load() {
   const boot = await call('boot');
-  Object.assign(store, { settings: boot.settings, providers: boot.providers, account: boot.account, version: boot.version });
+  Object.assign(store, { settings: boot.settings, providers: boot.providers, account: boot.account, version: boot.version, platform: boot.platform });
   await reload();
 }
 

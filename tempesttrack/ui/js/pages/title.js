@@ -7,7 +7,7 @@ import { editTitle, findMetadata } from './editor.js';
 import { bar, playButton } from '../parts.js';
 import { peoplePanels } from './people.js';
 import { chooseFiles } from './videos.js';
-import { play, put, remove, store, update } from '../store.js';
+import { android, play, put, remove, store, update } from '../store.js';
 
 export function title(view) {
   const [id] = view.parts;
@@ -219,7 +219,7 @@ export function title(view) {
       ['add_photo_alternate', 'Use own cover', () => picker.click()],
       item.edited.includes('cover_file') && ['undo', 'Use original cover', async () => { if (await attempt(() => call('set_cover', { title_id: id, data: null }))) await reloadCard(); }],
       item.source !== 'manual' && ['refresh', 'Refresh metadata', async () => { if (await attempt(() => call('refresh', { title_id: id }))) { toast('Metadata is up to date'); await reloadCard(); } }],
-      item.kind !== 'manga' && ['folder_open', 'Choose video files', () => chooseFiles(item)],
+      item.kind !== 'manga' && !android() && ['folder_open', 'Choose video files', () => chooseFiles(item)],
       ['link', 'Find metadata', () => findMetadata(item, reloadCard)],
       item.page_url?.startsWith('https://') && ['open_in_new', 'Open at the service', () => attempt(() => call('open_link', { url: item.page_url }))],
       ['delete', 'Remove from library', async () => {

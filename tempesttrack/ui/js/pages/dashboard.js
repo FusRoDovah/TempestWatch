@@ -5,7 +5,7 @@ import { backdrop, button, cover, dialog, empty, h, icon, iconButton, loading } 
 import { KINDS, plural, progressText, score, soon, sorted } from '../format.js';
 import { addManual } from './editor.js';
 import { bar, foundCard, nextButton, playButton, searchPill, titleCard, titleLink, titleRow } from '../parts.js';
-import { setting, store, visible } from '../store.js';
+import { android, setting, store, visible } from '../store.js';
 import { activityChart } from './charts.js';
 import { playerNotice } from './player.js';
 
@@ -44,7 +44,7 @@ export function dashboard(view) {
               bar(first))),
           h('div', { class: 'actions' }, playButton(first, false), nextButton(first, false))))
         : h('article', { class: 'panel span-8' }, empty('auto_awesome', store.cards.size ? 'Nothing in progress. Start a title from your lists.' : 'Your library is empty. Search for a title, or bring your list from AniList or MyAnimeList.',
-          h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: '#/search' }, 'Search'), h('a', { class: 'btn', href: '#/providers' }, 'AniList'), h('a', { class: 'btn', href: '#/settings' }, 'Import')))),
+          h('div', { class: 'actions', style: 'flex-wrap: wrap; justify-content: center' }, android() && h('a', { class: 'btn primary', href: '#/settings/devices' }, 'Connect your computer'), h('a', { class: `btn ${android() ? '' : 'primary'}`, href: '#/search' }, 'Search'), h('a', { class: 'btn', href: '#/providers' }, 'AniList'), h('a', { class: 'btn', href: '#/settings' }, 'Import')))),
       h('div', { class: 'grid-2 span-4' },
         tile('WATCHING', watching.length, parts.map(([kind, count]) => `${count} ${kind === 'tv' ? 'TV' : 'Anime'}`).join(' · ') || 'Anime and TV', 'accent', '#/list/watching'),
         tile('READING', reading.length, `${sum('chapter')} Ch this week`, 'violet', '#/list/reading'),
@@ -114,7 +114,7 @@ export function dashboard(view) {
   function draw() {
     const going = current();
     view.header('Personal Dashboard', `${of(going, false).length} watching · ${of(going, true).length} reading · ${plural(visible().length, 'title')}`,
-      searchPill('Search library...'), button('Customize', customize));
+      searchPill('Search library...'), button('Customize', customize, { symbol: 'tune' }));
     const on = store.settings.dashboard.filter((item) => item.on);
     view.content(on.length ? h('div', { class: 'columns' }, playerNotice(), on.map((item) => SECTIONS[item.id]()))
       : empty('dashboard', 'All sections are hidden', button('Customize', customize)));

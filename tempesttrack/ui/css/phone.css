@@ -1,0 +1,79 @@
+/* The Android app and small screens: tabs at the bottom instead of the side bar, and bigger targets for fingers.
+   The window on a PC is never this small (see min_size in app.py). */
+#tabs, .phone-only { display: none !important; }
+.pair-code { padding: 16px; border-radius: var(--r-lg); background: var(--low); border: var(--line-width) solid var(--line-strong); color: var(--accent-text); font: 700 28px/36px "Space Mono", monospace; text-align: center; letter-spacing: .04em; user-select: all; }
+.pair-field { font-family: "Space Mono", monospace; text-transform: uppercase; }
+button.row { width: 100%; text-align: left; }
+@media (pointer: coarse) {
+  * { -webkit-tap-highlight-color: transparent; }
+  .btn { min-height: 40px; } .btn.small { min-height: 34px; padding: 6px 12px; } .btn.round { width: 40px; } .btn.round.small { width: 34px; padding: 0; }
+  .chip { min-height: 34px; padding: 8px 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .field { min-height: 42px; font-size: 16px; } .field.slim { min-height: 36px; font-size: 13px; }
+  .menu button { padding: 12px; }
+  .switch { width: 46px; height: 26px; } .switch::after { width: 18px; height: 18px; } .switch:checked::after { transform: translateX(20px); }
+  input[type="range"] { height: 32px; }
+  .cards a, .row a, a.row, .collection { -webkit-touch-callout: none; user-select: none; }
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .phone-only { display: flex !important; }
+  .phone-hide, .find .mono { display: none !important; }
+  body { flex-direction: column; }
+  aside { display: none; }
+  #page { min-height: 0; }
+  #tabs { position: relative; z-index: 2; display: flex !important; flex-direction: row; gap: 0; flex: none; background: var(--side); border-top: var(--line-width) solid var(--line); }
+  #tabs a { flex: 1; min-width: 0; flex-direction: column; gap: 2px; padding: 8px 2px 6px; border-radius: 0; font-size: 11px; line-height: 14px; }
+  #tabs a:hover { background: none; }
+  #tabs a[aria-current] { background: none; color: var(--accent-text); }
+  #tabs .icon { font-size: 22px; }
+  header { min-height: 56px; padding: 8px 12px; gap: 8px; }
+  header h1 { font-size: 20px; line-height: 26px; }
+  header .actions { gap: 4px; }
+  header .btn:has(.icon):not(.round) { font-size: 0; gap: 0; padding: 0; width: 40px; } header .btn .icon { font-size: 20px; }
+  header a.find { font-size: 0; gap: 0; padding: 0; width: 40px; min-height: 40px; justify-content: center; } header a.find .icon { font-size: 20px; }
+  header:has(label.find) { flex-wrap: wrap; } header:has(label.find) > div:first-child { flex: 1; } header:has(label.find) > .actions { display: contents; }
+  header label.find { order: 3; flex: 1 0 100%; min-height: 42px; font-size: 16px; } header label.find input { flex: 1; min-width: 0; width: 0 !important; font-size: 16px; }
+  main { scrollbar-gutter: auto; scrollbar-width: none; overscroll-behavior: contain; }
+  .content { padding: 14px 12px 24px; gap: 16px; }
+  .kind-links, .chips.slide { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; }
+  .chips.slide { max-width: calc(100% + 24px); } .chips.slide .chip { flex: none; }
+  .kind-links .chip { flex: none; gap: 0; border-radius: var(--r-pill); } .kind-links .chip[aria-current] { background: var(--active); color: var(--on-active); border-color: transparent; }
+  .panel { padding: 16px; gap: 12px; } .panel.tight { padding: 4px; }
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 16px; } .columns > *, .columns .columns > * { grid-column: auto; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .columns .grid-2.span-4, .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stack.wide-gap { gap: 16px; }
+  .tile { padding: 12px; } .tile .value { font-size: 28px; line-height: 34px; } .tile .value.mid { font-size: 21px; line-height: 27px; }
+  .row { padding: 12px; gap: 12px; } .row.tight { padding: 10px 12px; }
+  .row > select.field, .row > .field.slim { max-width: 52%; min-width: 0; text-overflow: ellipsis; }
+  .panel .actions:not(.nowrap) { flex-wrap: wrap; flex-shrink: 1; }
+
+  .cards { --least: 150px; gap: 10px; } [data-size="small"] .cards { --least: 104px; gap: 10px; } [data-size="large"] .cards { --least: 240px; }
+  .cards.few, [data-size="small"] .cards.few { --least: 104px; }
+  .card { border-radius: var(--r-md); } .card .body { padding: 8px; gap: 6px; }
+  .card .title { font-size: 13px; line-height: 17px; }
+  .card .foot { flex-wrap: wrap; gap: 6px; } .card .foot > .btn:not(.round) { flex: 1; padding: 6px 4px; } .card .foot:has(> .btn.round) { flex-wrap: nowrap; gap: 0; }
+  .tag { font-size: 9px; line-height: 12px; padding: 2px 6px; } .tag.top { top: 6px; left: 6px; } .tag.heart { top: 6px; right: 6px; padding: 3px; } .tag.score { right: 6px; bottom: 6px; }
+
+  .titles-table thead, .titles-table td:nth-child(2), .titles-table td:nth-child(3), .titles-table td:nth-child(4) { display: none; }
+  .titles-table td { padding: 8px 6px; } .titles-table td:last-child { width: 1%; }
+  .titles-table .actions { flex-wrap: nowrap !important; gap: 2px; } .titles-table .cell { min-width: 0; } .titles-table .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .panel:has(> table:not(.titles-table)) { overflow-x: auto; }
+
+  .banner { min-height: 0; } .banner .inner, .banner.tall .inner { flex-direction: column; align-items: stretch; padding: 16px; gap: 14px; }
+  .banner .left { gap: 14px; } .banner h1 { font-size: 22px !important; line-height: 28px !important; letter-spacing: 0; } .cover.poster, .cover.poster.less { width: 88px; }
+  .banner .actions { flex-wrap: wrap; } .banner .bar { width: 100%; }
+  .banner.tall .left { align-items: flex-start; } .grid-3:has(> .collection) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .collection { min-height: 128px; } .collection .inner { padding: 14px; }
+  .scroll { max-height: 64vh; }
+  .segments { gap: 3px; } .segments .chip { font-size: 10px; min-width: 0; }
+  .counter input { width: 92px; }
+  .notice { flex-wrap: wrap; } .notice > .grow { flex-basis: 70%; }
+  .find:not(header *) input { width: 100%; }
+
+  dialog, dialog.wide { width: calc(100vw - 20px); max-height: calc(100dvh - 24px); }
+  dialog > .head { padding: 14px 12px 8px 16px; } dialog > .inside { padding: 4px 16px 16px; } dialog > .end { padding: 10px 16px 14px; flex-wrap: wrap; }
+  dialog > .inside { overscroll-behavior: contain; }
+  .pair-code { font-size: 22px; padding: 12px 4px; }
+  #toast { left: 12px; right: 12px; bottom: 72px; max-width: none; } #toast > span:not(.icon) { flex: 1; min-width: 0; }
+  .slime { left: -60px; } .mini { display: none; }
+}

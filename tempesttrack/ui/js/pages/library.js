@@ -4,6 +4,7 @@ import { button, chip, empty, h, icon, iconButton, select } from '../dom.js';
 import { CATEGORIES, KINDS, RELEASES, SORTS, matches, number, plural, releaseName, sorted, statusName, statusesOf } from '../format.js';
 import { addManual } from './editor.js';
 import { titles } from '../parts.js';
+import { kindLinks } from '../phone.js';
 import { cards, setting, store } from '../store.js';
 
 const memory = {}; // filters stay while the program runs
@@ -42,15 +43,16 @@ export function library(view, kind) {
 
     view.subtitle(summary(all));
     if (!all.length) {
-      view.content(empty(words.icon, `No ${words.name.toLowerCase()} in your library yet`, h('div', { class: 'actions' },
+      view.content([kindLinks(category ? `manga/${category}` : kind), empty(words.icon, `No ${words.name.toLowerCase()} in your library yet`, h('div', { class: 'actions' },
         h('a', { class: 'btn primary', href: `#/search?kind=${kind}` }, `Find ${words.name.toLowerCase()}`),
-        h('a', { class: 'btn', href: `#/discover/${kind}` }, 'Discover'), button('Add by hand', () => addManual(kind, '', category)))));
+        h('a', { class: 'btn', href: `#/discover/${kind}` }, 'Discover'), button('Add by hand', () => addManual(kind, '', category))))].filter(Boolean));
       return;
     }
     const choice = (name, text, options) => select([['', text], ...options], state[name], set(name), { class: 'field slim', 'aria-label': text });
     view.content([
+      kindLinks(category ? `manga/${category}` : kind),
       h('section', { class: 'head', style: 'flex-wrap: wrap' },
-        h('div', { class: 'chips' }, chip(`All · ${found.length}`, !state.status, () => set('status')(null)),
+        h('div', { class: 'chips slide' }, chip(`All · ${found.length}`, !state.status, () => set('status')(null)),
           statusesOf(kind).map((status) => chip(`${statusName(kind, status)} · ${found.filter((card) => card.status === status).length}`,
             state.status === status, () => set('status')(status)))),
         h('div', { class: 'actions' },

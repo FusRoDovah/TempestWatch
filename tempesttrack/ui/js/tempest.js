@@ -2,6 +2,7 @@
 // Used only when "Tempest theme" is chosen; Track works the same without TempestHome.
 
 import { call } from './api.js';
+import { screen } from './phone.js';
 
 let active = false;
 let art = true;
@@ -30,4 +31,4 @@ export async function tempestLook(on, showArt) {
 }
 
 // Python calls this when the shared theme settings changed, in Track or in any other Tempest app.
-window.tempestThemeChanged = () => { if (active) tempestLook(true, art); };
+window.tempestThemeChanged = () => { if (active) tempestLook(true, art).then(screen); };

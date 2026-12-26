@@ -13,6 +13,6 @@ exit /b 0
 :failed
 echo.
 echo Setup failed. The messages above show the reason.
-echo Python 3.12 or newer is required: https://www.python.org/downloads/
+echo Python 3.13 or newer is required: https://www.python.org/downloads/
 pause
 exit /b 1

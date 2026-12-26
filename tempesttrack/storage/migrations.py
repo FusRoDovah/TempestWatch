@@ -157,4 +157,13 @@ STEPS: list[str] = [
     INSERT INTO relations_checked
         SELECT id, coalesce(fetched_at, created_at) FROM titles WHERE id IN (SELECT title_id FROM relations);
     """,
+    """
+    -- The user's other devices that sync directly with this one, see devices/. Not part of a backup.
+    CREATE TABLE devices (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL,
+        address TEXT, port INTEGER,                -- only on the phone: where the computer is
+        paired_at TEXT NOT NULL, synced_at TEXT,
+        library TEXT, base BLOB                    -- only on the computer: what both had after the last sync
+    );
+    """,
 ]

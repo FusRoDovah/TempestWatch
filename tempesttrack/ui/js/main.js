@@ -14,10 +14,11 @@ import { search } from './pages/search.js';
 import { settings } from './pages/settings.js';
 import { statistics } from './pages/statistics.js';
 import { title } from './pages/title.js';
+import { more, screen, tabs } from './phone.js';
 import { tempestLook } from './tempest.js';
 
 // A page is a function that gets a tool to show itself and returns what to do when the library changes.
-const PAGES = { dashboard, lists, list, discover, search, statistics, providers, settings, title, preview };
+const PAGES = { dashboard, lists, list, discover, search, statistics, providers, settings, title, preview, more };
 for (const kind of Object.keys(KINDS)) PAGES[kind] = (view) => library(view, kind);
 
 const header = document.getElementById('header');
@@ -38,11 +39,12 @@ function navigation(active) {
     ['lists', 'format_list_bulleted', 'My Lists'], ['discover', 'explore', 'Discover'], ['statistics', 'bar_chart', 'Statistics'],
     ['providers', 'hub', 'Providers'], ['settings', 'settings', 'Settings'],
   ];
-  const focused = document.activeElement?.closest('nav a')?.getAttribute('href');
+  const focused = document.activeElement?.closest('#nav a')?.getAttribute('href');
   document.getElementById('nav').replaceChildren(...entries.map(([page, symbol, name, amount, style]) =>
     h('a', { href: `#/${page}`, class: style ?? null, 'aria-current': page === active ? 'page' : null }, icon(symbol), name,
       amount !== undefined && h('span', { class: 'mono' }, number(amount)))));
-  if (focused) document.querySelector(`nav a[href="${focused}"]`)?.focus();
+  tabs(active);
+  if (focused) document.querySelector(`#nav a[href="${focused}"]`)?.focus();
   document.getElementById('state').replaceChildren(
     h('div', { class: 'mono' }, h('span', {}, 'Local DB'), h('span', { class: store.settings.online ? 'good' : 'warm' }, store.settings.online ? 'OFFLINE READY' : 'OFFLINE ONLY')),
     h('div', { class: 'mono faint' }, plural(cards().length, 'title'), store.account && h('span', { class: 'accent' }, 'AniList')));
@@ -56,7 +58,7 @@ function appearance() {
   root.motion = store.settings.motion ? 'on' : 'off';
   const tempest = wanted === 'tempest';
   document.getElementById('ornaments').hidden = !store.settings.ornaments || tempest;
-  tempestLook(tempest, store.settings.ornaments);
+  tempestLook(tempest, store.settings.ornaments).then(screen);
 }
 
 /** "#/search?q=a" becomes ["search"] and its values. */

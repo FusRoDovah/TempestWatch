@@ -2,15 +2,17 @@
 
 Known as TempestWatch until version 1.8.
 
-Windows app to track anime, manga, TV shows and movies. Your library is a file on your own computer and also works
-without internet.
+Windows and Android app to track anime, manga, TV shows and movies. Your library is a file on your own computer or phone
+and also works without internet. Both can be [kept the same](#phone-and-computer).
 
 ## Start
 
 Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestTrack/releases/latest), unpack it and start
 `TempestTrack.exe`. Windows may warn about an unknown publisher, because the program is not signed: “More info”, then “Run anyway”.
 
-From source, with Python 3.12 or newer: start `TempestTrack.bat`.
+On Android: see [Phone and computer](#phone-and-computer).
+
+From source, with Python 3.13 or newer: start `TempestTrack.bat`.
 
 ## What works
 
@@ -28,6 +30,7 @@ From source, with Python 3.12 or newer: start `TempestTrack.bat`.
 - Manga, manhwa, manhua, webtoons and light novels, each with its own page, and [TempestRead](#tempestread): titles you
   follow online there that AniList does not know are added here
 - [Notifications](#notifications) when a new episode or chapter is out
+- [An Android app](#phone-and-computer), and a direct sync between it and the computer
 - [Sync with AniList](#anilist), and [import and export](#import-and-export)
 
 ## Where the data comes from
@@ -66,6 +69,32 @@ After the first sync you can switch on automatic syncing.
 AniList is free for non-commercial use, but its [terms](https://docs.anilist.co/guide/terms-of-use) do not allow the data to be used
 for trackers that compete with it. This is why TempestTrack contacts AniList only for your own account, or when you import a
 public list, and takes its normal anime and manga data from Kitsu.
+
+## Phone and computer
+
+The app for Android (8 or newer, 64 bit) is the same program with a layout for phones and its own library.
+
+1. On the phone, download the APK from the [releases](https://github.com/FusRoDovah/TempestTrack/releases) and open it. Android
+   asks once whether that app may install others.
+2. On the computer, open “Settings”, “Phone Sync”, and choose “Connect a phone”. It shows a code. Windows may ask whether
+   TempestTrack may be reached in your network; allow it for private networks.
+3. On the phone, open “More”, “Sync with your computer”, “Connect a computer”, and enter the code.
+
+After that the phone syncs by itself: when you open or leave the app, shortly after changes, every five minutes while it is open,
+and about every hour while it is closed. TempestTrack has to be running on the computer, in the same network.
+
+- Synced are titles with their data, status, progress, history, ratings, notes, dates, favorites and collections. Not synced are
+  settings, accounts, keys, covers you chose yourself and video files.
+- Changes on both sides are put together. If both changed the same thing of a title, the higher progress stays, and otherwise
+  the newest change. A title you remove on one side is removed on the other.
+- A safety copy of both libraries is made before the first sync.
+- The devices talk directly to each other over port 48133, encrypted with a key that only they know. Nothing goes through a server
+  on the internet. The computer listens only while a phone is connected or a code is shown.
+- Uninstalling the app deletes its library. Updates keep it.
+- Not on the phone: video files, and the connections to TempestPlayer, TempestRead and TempestHome. What they bring to the
+  computer reaches the phone with the sync.
+
+Notifications come from the phone itself. While the app is closed it looks about once an hour, so they can be a little late.
 
 ## Video files
 
@@ -161,7 +190,6 @@ removes it. TempestTrack works the same without TempestHome.
 
 - Live sync with MyAnimeList and other list services
 - Sync between several computers
-- A connection to TempestRead
 - Languages other than English
 
 ## Development
@@ -181,8 +209,14 @@ node --test "tests/*.mjs"
 | `tempesttrack/storage` | Database and migrations |
 | `tempesttrack/services` | Library, lists, statistics, metadata, covers, import and export |
 | `tempesttrack/providers` | One file for each metadata service. A new one is a subclass of `Provider` |
-| `tempesttrack/sync` | Sync. A new list service is a subclass of `Account` |
+| `tempesttrack/sync` | Sync with list services. A new one is a subclass of `Account` |
+| `tempesttrack/devices` | Sync between phone and computer |
 | `tempesttrack/ui` | The interface, plain JavaScript without a build step |
+| `android` | The Android app around the same code: a WebView and Python by [Chaquopy](https://chaquo.com/chaquopy/) |
+
+The APK needs JDK 17, the Android SDK (platform 36) and Python 3.14: `gradlew assembleDebug` in `android/`. `assembleRelease` signs with
+the key named in `~/.tempest/tempesttrack-android-signing/signing.properties` (`storeFile`, `storePassword`, `keyAlias`), or leaves the
+APK unsigned. `tools\dev.py <folder> --phone` shows the phone version in a browser.
 
 A release is made by a tag: raise `__version__` in `tempesttrack/__init__.py`, describe it in `CHANGELOG.md`, and push a tag such
 as `v1.1.0`.

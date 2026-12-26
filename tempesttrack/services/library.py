@@ -89,6 +89,10 @@ class Library:
         for listener in self._listeners:
             listener()
 
+    def changed_elsewhere(self) -> None:
+        """Another device has changed the library."""
+        self._changed()
+
     # Reading
 
     def cards(self, kind: str | None = None) -> list[dict[str, Any]]:

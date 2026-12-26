@@ -116,6 +116,7 @@ class Server:
         class Quiet(ThreadingHTTPServer):
             daemon_threads = True
             allow_reuse_address = False
+            request_queue_size = 64  # a page asks for many files at once; the usual 5 could refuse some
 
             def handle_error(self, request: Any, client_address: Any) -> None:
                 log.debug("A connection ended early", exc_info=True)

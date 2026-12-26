@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.10.0
+
+**New**
+
+- TempestTrack for Android phones (Android 8 or newer): the same library, lists, search, statistics, AniList sync and
+  notifications, with a layout for small screens. Download the APK from this release
+- Sync between the phone and the computer, directly over your own Wi-Fi, encrypted, without a cloud or an account. In the
+  settings on the computer, under “Phone Sync”, choose “Connect a phone” and enter the code on the phone. From then on the
+  phone syncs by itself while TempestTrack runs on the computer. Windows may ask once whether TempestTrack may be reached
+  in your network
+
+**Fixed**
+
+- Pictures or parts of a page could now and then fail to load when many were asked for at once
+
 ## 1.9.1
 
 **Fixed**

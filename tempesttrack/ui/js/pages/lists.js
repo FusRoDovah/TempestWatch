@@ -35,7 +35,7 @@ export function lists(view) {
   async function refresh() {
     try { data = await call('lists'); } catch (problem) { view.problem(problem); return; }
     const next = sorted(visible().filter((card) => card.status === 'planned' && card.favorite), 'added').concat(sorted(visible().filter((card) => card.status === 'planned' && !card.favorite), 'added')).slice(0, 4);
-    view.header('My Lists', `${plural(data.own.length, 'collection')} · Watchlists & favorites`, button('+ New Collection', create, { style: 'primary' }));
+    view.header('My Lists', `${plural(data.own.length, 'collection')} · Watchlists & favorites`, button('New Collection', create, { style: 'primary', symbol: 'add' }));
     view.content([
       h('section', { class: 'grid-3' }, data.fixed.map(tile)),
       h('div', { class: 'head' }, h('h2', {}, 'Collections')),

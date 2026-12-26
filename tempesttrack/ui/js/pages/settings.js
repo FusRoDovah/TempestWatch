@@ -3,7 +3,8 @@
 import { call, fileData } from '../api.js';
 import { attempt, button, confirm, dialog, h, icon, loading, notice, select, toast, toggle } from '../dom.js';
 import { KINDS, SORTS, number, plural, size } from '../format.js';
-import { cards, load, setting, store } from '../store.js';
+import { android, cards, load, setting, store } from '../store.js';
+import { devicesPanel } from './devices.js';
 import { playerPanel, readingPanel } from './player.js';
 import { videoPanel } from './videos.js';
 
@@ -11,7 +12,6 @@ export function settings(view) {
   let storage = null;
   let background = null;
   let looks = null; // the Tempest themes and Track's own choice
-  const videos = videoPanel(view);
 
   const picker = h('input', { type: 'file', accept: '.json,.xml,.gz', onchange: async () => {
     const [file] = picker.files;
@@ -67,6 +67,7 @@ export function settings(view) {
 
   const panel = (name, text, ...children) => h('section', { class: 'panel' }, h('div', {}, h('h2', {}, name), text && h('p', { class: 'small soft' }, text)), children);
   const pick = (text, key, choices) => h('div', { class: 'row tight' }, h('span', { class: 'grow' }, text), select(choices, store.settings[key], (value) => setting(key, value), { class: 'field slim', 'aria-label': text }));
+  const place = android() ? 'phone' : 'computer';
   const flip = (text, hint, key) => toggle(text, hint, store.settings[key], (on) => setting(key, on));
 
   /** Which Tempest theme Track uses. The same themes and settings are shared by every Tempest app. */
@@ -83,6 +84,11 @@ export function settings(view) {
       h('span', { class: 'grow' }, 'Tempest theme for Track'), control);
   }
 
+  // Built once, because they load and keep their own state.
+  const devices = devicesPanel(view, panel);
+  const videos = !android() && videoPanel(view);
+  let jump = view.parts[0] === 'devices';
+
   async function refresh() {
     [storage, background, looks] = await Promise.all([attempt(() => call('storage')), attempt(() => call('background')), attempt(() => call('tempest_themes'))]);
     draw();
@@ -91,10 +97,11 @@ export function settings(view) {
   function draw() {
     if (!storage || !background) return;
     const { settings: now } = store;
-    view.header('Settings', 'Visible categories, local backups & tracker preferences', button('Export JSON Backup', () => save('json'), { style: 'primary' }));
+    view.header('Settings', 'Visible categories, local backups & tracker preferences', button('Export JSON Backup', () => save('json'), { style: 'primary', symbol: 'download' }));
     const pages = [['dashboard', 'Dashboard'], ...now.kinds.map((kind) => [kind, KINDS[kind].page]), ['lists', 'My Lists'], ['discover', 'Discover'], ['statistics', 'Statistics']];
     view.content([
-      panel('Library Categories', 'Choose which media types appear in your sidebar and dashboard.', h('div', { class: 'grid-2' }, Object.keys(KINDS).map((kind) =>
+      android() && devices,
+      panel('Library Categories', 'Choose which media types appear in your library and dashboard.', h('div', { class: 'grid-2' }, Object.keys(KINDS).map((kind) =>
         toggle(`${KINDS[kind].name} (${number(cards(kind).length)})`, null, now.kinds.includes(kind), async (on, box) => {
           const kinds = on ? [...now.kinds, kind] : now.kinds.filter((one) => one !== kind);
           if (!kinds.length) { box.checked = true; toast('At least one category has to stay', { failed: true }); return; }
@@ -102,7 +109,7 @@ export function settings(view) {
           await setting('kinds', kinds);
         })))),
       panel('General', null, h('div', { class: 'grid-2' }, pick('Open at the start', 'start_page', pages), pick('Library view', 'view', [['grid', 'Grid'], ['list', 'List']]))),
-      panel('Appearance', null, h('div', { class: 'grid-2' }, pick('Theme', 'theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'Like Windows'], ['tempest', 'Tempest theme']]), pick('Size of covers', 'card_size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]),
+      panel('Appearance', null, h('div', { class: 'grid-2' }, pick('Theme', 'theme', [['dark', 'Dark'], ['light', 'Light'], ['system', android() ? 'Like the phone' : 'Like Windows'], ['tempest', 'Tempest theme']]), pick('Size of covers', 'card_size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]),
         now.theme === 'tempest' && tempestPick(),
         flip(now.theme === 'tempest' ? 'Background art of the theme' : 'Slimes in the background', null, 'ornaments'), flip('Animations', null, 'motion'))),
       panel('Library and Progress', null, h('div', { class: 'grid-2' }, pick('Sort by', 'sort', SORTS), pick('New titles start as', 'add_status', [['planned', 'Planned'], ['current', 'Watching / Reading'], ['completed', 'Completed'], ['paused', 'On Hold']]),
@@ -110,35 +117,37 @@ export function settings(view) {
       panel('Dashboard', 'Sections and their order are set on the dashboard itself.', h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/dashboard' }, icon('dashboard'), 'Open the dashboard'))),
       panel('Metadata and Sync', 'Services, keys, refresh and AniList are on their own page.', h('div', { class: 'grid-2' }, pick('Country for TV schedules', 'country', [['US', 'United States'], ['GB', 'United Kingdom'], ['DE', 'Germany'], ['FR', 'France'], ['CA', 'Canada'], ['AU', 'Australia'], ['JP', 'Japan'], ['KR', 'South Korea'], ['ES', 'Spain'], ['IT', 'Italy'], ['NL', 'Netherlands'], ['SE', 'Sweden'], ['BR', 'Brazil']]),
         h('a', { class: 'row tight', href: '#/providers' }, h('span', { class: 'grow' }, 'Providers and AniList sync'), icon('chevron_right')))),
-      panel('Notifications', 'Windows tells you when something new is out. TempestTrack has to be running for this, also without its window.', h('div', { class: 'grid-2' },
+      panel('Notifications', android() ? 'The phone tells you when something new is out. While the app is closed it looks about once an hour, so a message can come a little later.' : 'Windows tells you when something new is out. TempestTrack has to be running for this, also without its window.', h('div', { class: 'grid-2' },
         pick('New releases of', 'notify', [['watching', 'What I watch and read'], ['planned', 'That, and what I plan'], ['off', 'Nothing']]),
         h('div', { class: 'row tight' }, h('span', { class: 'grow' }, 'See how it looks'), button('Show one', () => attempt(() => call('test_notice')), { style: 'small', disabled: !background.window })),
-        flip('Keep running when closed', 'The window closes, the icon next to the clock stays. Quit with a right click on it', 'background'),
-        toggle('Start with Windows', background.possible ? 'Without a window, only as the icon next to the clock' : 'Not possible when started from source', background.autostart, async (on, box) => {
+        !android() && flip('Keep running when closed', 'The window closes, the icon next to the clock stays. Quit with a right click on it', 'background'),
+        !android() && toggle('Start with Windows', background.possible ? 'Without a window, only as the icon next to the clock' : 'Not possible when started from source', background.autostart, async (on, box) => {
           const state = await attempt(() => call('set_autostart', { on }));
           if (state) background = state; else box.checked = !on;
         })),
       ),
       videos,
-      playerPanel(view, panel, flip),
-      readingPanel(view, panel, flip),
-      panel('Privacy', 'Your library, notes and history stay on this computer. Only search words and the titles you look up go to the services, and list entries go to AniList if you connect it.',
+      !android() && devices,
+      !android() && playerPanel(view, panel, flip),
+      !android() && readingPanel(view, panel, flip),
+      panel('Privacy', `Your library, notes and history stay on this ${place}${android() ? ', and on your computer if you connect it' : ', and on your phone if you connect it'}. Only search words and the titles you look up go to the services, and list entries go to AniList if you connect it.`,
         flip('Connect to metadata services', 'Switch this off to use TempestTrack completely offline', 'online'),
-        flip('Share with TempestHome', 'What you are watching and upcoming episode releases, for the dashboard and calendar of TempestHome. Stays on this computer, in the shared Tempest folder', 'home_share')),
+        !android() && flip('Share with TempestHome', 'What you are watching and upcoming episode releases, for the dashboard and calendar of TempestHome. Stays on this computer, in the shared Tempest folder', 'home_share')),
       panel('Import and Export', 'JSON contains everything and can be restored. CSV is for spreadsheets. MyAnimeList files work in both directions.', h('div', { class: 'actions', style: 'flex-wrap: wrap' },
         button('Import or restore…', () => picker.click(), { style: 'primary', symbol: 'upload' }), button('JSON backup', () => save('json'), { symbol: 'download' }), button('CSV table', () => save('csv'), { symbol: 'download' }),
         button('Anime for MyAnimeList', () => save('mal-anime'), { symbol: 'download' }), button('Manga for MyAnimeList', () => save('mal-manga'), { symbol: 'download' }))),
       h('section', { class: 'panel' }, h('div', { class: 'head' }, h('div', {}, h('h2', {}, 'Local SQLite Storage'), h('p', { class: 'small soft' }, 'All tracking history is stored locally with zero cloud dependency.')),
         h('span', { class: 'mono good' }, `${size(storage.database + storage.covers)} USED`)),
-      h('div', { class: 'row' }, h('span', { class: 'grow mono one-line', title: storage.file }, storage.file), button('Verify DB', async () => {
+      h('div', { class: 'row' }, h('span', { class: 'grow mono one-line', title: storage.file }, android() ? 'Only this app can open it' : storage.file), button('Verify DB', async () => {
         const problems = await attempt(() => call('verify'));
         if (problems) problems.length ? toast(`Problems found: ${problems.slice(0, 3).join(', ')}`, { failed: true }) : toast('The database is fine');
-      }, { style: 'small' }), button('Open folder', () => attempt(() => call('open_folder')), { style: 'small' })),
+      }, { style: 'small' }), !android() && button('Open folder', () => attempt(() => call('open_folder')), { style: 'small' })),
       h('p', { class: 'small soft' }, `Library ${size(storage.database)} · Covers ${size(storage.covers)} · ${plural(storage.copies.length, 'safety copy', 'safety copies')} in the folder “backups”, made daily and before every sync, import and update`),
       h('div', { class: 'actions' }, button(`Removed titles (${storage.removed})`, showRemoved, { symbol: 'delete' }))),
       !store.settings.online && notice('TempestTrack is offline. Covers that are not stored yet cannot be shown.'),
       h('p', { class: 'small faint' }, `TempestTrack ${store.version} · Data from Kitsu, AniList, TVmaze (CC BY-SA 4.0) and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.`),
     ].filter(Boolean), 'narrow');
+    if (jump) { jump = false; document.getElementById('devices')?.scrollIntoView(); }
   }
 
   view.header('Settings', 'Visible categories, local backups & tracker preferences');

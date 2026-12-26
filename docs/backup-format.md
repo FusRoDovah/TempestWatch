@@ -33,4 +33,4 @@ unknown columns, and damaged links between the tables, before anything is change
 | `video_links` | Video files that you chose for a title, by their name without the folder |
 | `settings` | Settings |
 
-Not included: keys and accounts, downloaded covers (they are loaded again), when related titles were last looked up, your own cover files, video folders, and cached answers of the services.
+Not included: keys and accounts, downloaded covers (they are loaded again), when related titles were last looked up, your own cover files, video folders, connected phones, and cached answers of the services.
