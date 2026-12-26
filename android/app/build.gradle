@@ -15,6 +15,10 @@ assert themes.find()
 // The key is never part of the repository: a properties file named by TEMPESTTRACK_SIGNING, or ~/.tempest/tempesttrack-android-signing.
 def signing = new File(System.getenv("TEMPESTTRACK_SIGNING") ?: "${System.getProperty('user.home')}/.tempest/tempesttrack-android-signing/signing.properties")
 
+// Phones are ARM; -Pabi=x86_64 is for the emulator. One at a time: with both in one APK, Python loads the parts for x86_64
+// into an ARM app where a device can run both, and ends at once.
+def abis = [(project.findProperty("abi") ?: "arm64-v8a") as String]
+
 android {
     namespace = "com.fusrodovah.tempesttrack"
     compileSdk = 36
@@ -24,7 +28,7 @@ android {
         targetSdk = 35
         versionCode = major * 10000 + minor * 100 + patch
         versionName = "$major.$minor.$patch"
-        ndk { abiFilters "arm64-v8a", "x86_64" }
+        ndk { abiFilters.addAll(abis) }
     }
     signingConfigs {
         release {

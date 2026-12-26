@@ -214,7 +214,8 @@ node --test "tests/*.mjs"
 | `tempesttrack/ui` | The interface, plain JavaScript without a build step |
 | `android` | The Android app around the same code: a WebView and Python by [Chaquopy](https://chaquo.com/chaquopy/) |
 
-The APK needs JDK 17, the Android SDK (platform 36) and Python 3.14: `gradlew assembleDebug` in `android/`. `assembleRelease` signs with
+The APK needs JDK 17, the Android SDK (platform 36) and Python 3.14: `gradlew assembleDebug` in `android/`, with
+`-Pabi=x86_64` for an emulator. `assembleRelease` signs with
 the key named in `~/.tempest/tempesttrack-android-signing/signing.properties` (`storeFile`, `storePassword`, `keyAlias`), or leaves the
 APK unsigned. `tools\dev.py <folder> --phone` shows the phone version in a browser.
 
